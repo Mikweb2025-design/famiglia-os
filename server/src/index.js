@@ -3,6 +3,8 @@ import cors from 'cors';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import cron from 'node-cron';
+import http from 'node:http';
+import { WebSocketServer } from 'ws';
 import { initDb, getCounts } from './db.js';
 import { syncNextcloud } from './nextcloud.js';
 import { smartTips, aiChat } from './ai.js';
@@ -17,12 +19,21 @@ const app = express();
 app.use(cors());
 app.use(express.json({ limit: '2mb' }));
 app.use(express.static(WEB_DIR));
+// ogni scrittura spinge un refresh realtime a tutti i client (come OpenFamily)
+app.use((req, res, next) => {
+  if (['POST', 'PUT', 'DELETE'].includes(req.method)) res.on('finish', () => ping());
+  next();
+});
 
 const ok = (res, data) => res.json({ ok: true, ...data });
 const all = (sql, p = []) => db.prepare(sql).all(...p);
+// realtime stile OpenFamily: ogni scrittura notifica tutti i client via WebSocket
+let wss;
+const ping = (type = 'refresh') => { try { wss?.clients?.forEach(c => c.readyState === 1 && c.send(JSON.stringify({ type }))); } catch {} };
+const mut = (fn) => (req, res) => { const out = fn(req, res); ping(); return out; };
 
 // ---------- health / today ----------
-app.get('/api/health', (req, res) => res.json({ ok: true, version: '0.2.0', ...getCounts(db), now: new Date().toISOString() }));
+app.get('/api/health', (req, res) => res.json({ ok: true, version: '0.3.0-openfamily', ...getCounts(db), now: new Date().toISOString() }));
 
 app.get('/api/today', (req, res) => {
   const today = new Date().toISOString().slice(0, 10);
@@ -33,6 +44,33 @@ app.get('/api/today', (req, res) => {
     chores: all('SELECT id, title, member, points FROM chores WHERE done = 0 ORDER BY points DESC LIMIT 12'),
     shopping: all('SELECT id, item FROM shopping WHERE done = 0 LIMIT 12'),
   });
+});
+
+// ---------- eventi: lista + export iCal (stile OpenFamily) ----------
+app.get('/api/events', (req, res) => ok(res, { events: all('SELECT * FROM events ORDER BY start LIMIT 500') }));
+app.post('/api/events', (req, res) => {
+  const { title, start, end = '', location = '', member = 'Tutti' } = req.body;
+  const id = 'l' + Date.now();
+  db.prepare('INSERT INTO events(id,uid,title,start,end,location,member,source) VALUES (?,?,?,?,?,?,?,?)')
+    .run(id, id, title, start, end, location, member, 'locale');
+  ok(res, { id });
+});
+app.get('/api/calendar.ics', (req, res) => {
+  const evs = all('SELECT * FROM events ORDER BY start LIMIT 500');
+  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//FamigliaOS//IT'];
+  for (const e of evs) {
+    const dt = (e.start || '').replace(/[-:]/g, '').slice(0, 15) + 'Z';
+    ics.push('BEGIN:VEVENT', `UID:${e.uid}`, `DTSTART:${dt}`, `SUMMARY:${e.title}`, `LOCATION:${e.location || ''}`, 'END:VEVENT');
+  }
+  ics.push('END:VCALENDAR');
+  res.type('text/calendar').send(ics.join('\r\n'));
+});
+// statistiche attività (stile OpenFamily)
+app.get('/api/chores/stats', (req, res) => {
+  const done = db.prepare('SELECT COUNT(*) c FROM chores WHERE done = 1').get().c;
+  const open = db.prepare('SELECT COUNT(*) c FROM chores WHERE done = 0').get().c;
+  const byMember = all('SELECT member, COUNT(*) n FROM chores WHERE done = 1 GROUP BY member');
+  ok(res, { done, open, byMember });
 });
 
 // ---------- Nextcloud ----------
@@ -86,12 +124,31 @@ app.post('/api/rewards/:id/claim', (req, res) => {
   ok(res, {});
 });
 
-// ---------- spesa ----------
-app.get('/api/shopping', (req, res) => ok(res, { items: all('SELECT * FROM shopping ORDER BY done, id') }));
+// ---------- spesa con prezzi/quantità/categorie + template (stile OpenFamily) ----------
+app.get('/api/shopping', (req, res) => {
+  const items = all('SELECT * FROM shopping ORDER BY done, category, id');
+  const total = db.prepare('SELECT COALESCE(SUM(price),0) s FROM shopping WHERE done = 0').get().s;
+  ok(res, { items, total_aperto: Math.round(total * 100) / 100 });
+});
 app.post('/api/shopping', (req, res) => {
-  const { item, aisle = '' } = req.body;
-  const r = db.prepare('INSERT INTO shopping(item, aisle) VALUES (?,?)').run(item, aisle);
+  const { item, aisle = '', price = 0, qty = '1', category = '' } = req.body;
+  const r = db.prepare('INSERT INTO shopping(item, aisle, price, qty, category) VALUES (?,?,?,?,?)').run(item, aisle, price, qty, category);
   ok(res, { id: r.lastInsertRowid });
+});
+app.get('/api/templates', (req, res) => ok(res, { templates: all('SELECT * FROM templates') }));
+app.post('/api/templates', (req, res) => {
+  const { name, items } = req.body; // items: "Latte|Freschi,Pane|Forno"
+  const r = db.prepare('INSERT INTO templates(name, items) VALUES (?,?)').run(name, items);
+  ok(res, { id: r.lastInsertRowid });
+});
+app.post('/api/templates/:id/apply', (req, res) => {
+  const t = db.prepare('SELECT * FROM templates WHERE id = ?').get(req.params.id);
+  if (!t) return res.status(404).json({ ok: false });
+  t.items.split(',').map(s => s.trim()).filter(Boolean).forEach(x => {
+    const [item, aisle = ''] = x.split('|');
+    db.prepare('INSERT INTO shopping(item, aisle) VALUES (?,?)').run(item.trim(), aisle.trim());
+  });
+  ok(res, {});
 });
 app.post('/api/shopping/:id/toggle', (req, res) => {
   db.prepare('UPDATE shopping SET done = 1 - done WHERE id = ?').run(req.params.id);
@@ -130,11 +187,20 @@ app.post('/api/school', (req, res) => {
   ok(res, { id: r.lastInsertRowid });
 });
 
-// ---------- budget ----------
+// ---------- budget con limiti categoria + statistiche mensili (stile OpenFamily) ----------
 app.get('/api/budget', (req, res) => {
   const rows = all('SELECT * FROM budget ORDER BY day DESC LIMIT 100');
   const tot = db.prepare("SELECT COALESCE(SUM(CASE WHEN kind='uscita' THEN -amount ELSE amount END),0) s FROM budget").get().s;
-  ok(res, { rows, balance: tot });
+  const byCat = all("SELECT category, SUM(amount) s FROM budget WHERE kind = 'uscita' AND substr(day,1,7) = substr(date('now'),1,7) GROUP BY category");
+  const limits = all('SELECT * FROM limits');
+  const alerts = limits.filter(l => (byCat.find(c => c.category === l.category)?.s || 0) > l.cap)
+    .map(l => `⚠️ ${l.category}: superato il limite di ${l.cap}€`);
+  ok(res, { rows, balance: tot, byCat, limits, alerts });
+});
+app.post('/api/limits', (req, res) => {
+  const { category, cap } = req.body;
+  db.prepare('INSERT INTO limits(category, cap) VALUES (?,?) ON CONFLICT(category) DO UPDATE SET cap=excluded.cap').run(category, cap);
+  ok(res, {});
 });
 app.post('/api/budget', (req, res) => {
   const { kind = 'uscita', amount, category = '', note = '', day = new Date().toISOString().slice(0, 10) } = req.body;
@@ -163,7 +229,24 @@ app.post('/api/messages', (req, res) => {
   const r = db.prepare('INSERT INTO messages(author, text) VALUES (?,?)').run(author, text);
   ok(res, { id: r.lastInsertRowid });
 });
-app.get('/api/members', (req, res) => ok(res, { members: all('SELECT id, name, role, points FROM members') }));
+app.get('/api/members', (req, res) => ok(res, { members: all('SELECT * FROM members') }));
+app.post('/api/members/:id', (req, res) => { // profilo famiglia: salute, allergie, emergenze, colore (stile OpenFamily)
+  const { health = '', allergies = '', emergency = '', color = '' } = req.body;
+  const m = db.prepare('SELECT * FROM members WHERE id = ?').get(req.params.id);
+  if (!m) return res.status(404).json({ ok: false });
+  db.prepare('UPDATE members SET health = ?, allergies = ?, emergency = ?, color = COALESCE(NULLIF(?, ""), color) WHERE id = ?')
+    .run(health, allergies, emergency, color, req.params.id);
+  ok(res, {});
+});
+
+// ---------- planning settimanale lavoro/scuola per membro (stile OpenFamily) ----------
+app.get('/api/timetable', (req, res) => ok(res, { rows: all('SELECT * FROM timetable') }));
+app.post('/api/timetable', (req, res) => {
+  const { member, day, slot, label } = req.body;
+  db.prepare('INSERT INTO timetable(member, day, slot, label) VALUES (?,?,?,?) ON CONFLICT(member, day, slot) DO UPDATE SET label=excluded.label')
+    .run(member, day, slot, label);
+  ok(res, {});
+});
 
 // ---------- AI ----------
 app.get('/api/ai/tips', (req, res) => res.json({ tips: smartTips(db) }));
@@ -180,4 +263,7 @@ app.get('/mcp', (req, res) => res.json({ name: 'famiglia-os', tools: ['today', '
 const every = Number(process.env.SYNC_EVERY_MIN || 5);
 cron.schedule(`*/${every} * * * *`, () => syncNextcloud(db).catch(e => console.error('[sync]', e.message)));
 
-app.listen(PORT, () => console.log(`FamigliaOS v0.2 on :${PORT}`));
+const server = http.createServer(app);
+wss = new WebSocketServer({ server, path: '/ws' });
+wss.on('connection', (ws) => ws.send(JSON.stringify({ type: 'hello', counts: getCounts(db) })));
+server.listen(PORT, () => console.log(`FamigliaOS v0.3 on :${PORT}`));

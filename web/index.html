@@ -3,129 +3,277 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>FamigliaOS 🏡</title>
+<title>FamigliaOS 🏡 — dashboard famiglia</title>
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="theme-color" content="#0e1420">
 <style>
-  :root { --bg:#0e1420; --card:rgba(255,255,255,.08); --txt:#f2f5fa; --acc:#7dd3fc; }
+  :root { --bg:#0d1320; --panel:#141c2e; --card:rgba(255,255,255,.07); --txt:#eef3fa; --mut:#93a1b8;
+    --acc:#38bdf8; --ok:#34d399; --warn:#fbbf24; --bad:#f87171; --side:#0a0f1b; }
   * { box-sizing:border-box; }
-  body { margin:0; font-family:ui-rounded,system-ui,sans-serif; color:var(--txt);
-    background:radial-gradient(1200px 800px at 80% -10%,#1e3a5f 0%,transparent 60%),radial-gradient(900px 700px at -10% 110%,#3b1d5e 0%,transparent 55%),var(--bg);
-    min-height:100vh; }
-  header { position:sticky; top:0; z-index:10; backdrop-filter:blur(18px) saturate(1.4); background:rgba(14,20,32,.6);
-    border-bottom:1px solid rgba(255,255,255,.12); padding:12px 16px; display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
-  header h1 { font-size:19px; margin:0; }
-  nav { display:flex; gap:6px; flex-wrap:wrap; }
-  nav button { border:1px solid rgba(255,255,255,.15); background:var(--card); color:var(--txt); border-radius:999px; padding:8px 12px; font-size:13px; cursor:pointer; }
-  nav button.on { background:var(--acc); color:#06283a; font-weight:700; }
-  main { padding:16px; max-width:1100px; margin:0 auto; display:grid; gap:14px; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); }
-  .card { background:var(--card); border:1px solid rgba(255,255,255,.12); border-radius:20px; padding:16px;
-    backdrop-filter:blur(18px) saturate(1.4); box-shadow:0 12px 40px rgba(0,0,0,.35); animation:rise .6s cubic-bezier(.2,.9,.25,1.15) both; }
-  @keyframes rise { from { opacity:0; transform:translateY(16px) scale(.98);} to { opacity:1; transform:none;} }
-  .card h2 { margin:0 0 10px; font-size:13px; text-transform:uppercase; letter-spacing:1.2px; opacity:.75; }
-  ul { margin:0; padding-left:18px; } li { margin:6px 0; }
-  input,select,button.inline { border-radius:10px; border:1px solid rgba(255,255,255,.2); background:rgba(0,0,0,.3); color:var(--txt); padding:8px 10px; font-size:14px; }
-  button.inline { cursor:pointer; background:rgba(125,211,252,.2); }
-  form.row { display:flex; gap:6px; margin-top:10px; flex-wrap:wrap; } form.row input { flex:1; min-width:110px; }
-  #clock { font-variant-numeric:tabular-nums; font-size:40px; font-weight:800; }
-  .tip { background:linear-gradient(135deg,rgba(125,211,252,.18),rgba(167,139,250,.18)); border-color:rgba(125,211,252,.4); }
-  #chatlog { max-height:180px; overflow:auto; display:flex; flex-direction:column; gap:6px; margin-bottom:8px; }
+  body { margin:0; font-family:ui-rounded,system-ui,-apple-system,sans-serif; color:var(--txt); background:var(--bg); display:flex; min-height:100vh; }
+  aside { width:218px; background:var(--side); border-right:1px solid rgba(255,255,255,.08); padding:16px 12px;
+    display:flex; flex-direction:column; gap:4px; position:sticky; top:0; height:100vh; }
+  aside h1 { font-size:18px; margin:4px 8px 12px; }
+  aside button { text-align:left; background:none; border:0; color:var(--mut); font-size:14.5px; padding:10px 12px;
+    border-radius:12px; cursor:pointer; display:flex; gap:10px; align-items:center; }
+  aside button.on { background:rgba(56,189,248,.15); color:var(--txt); font-weight:700; }
+  aside button .dot { width:8px; height:8px; border-radius:50%; background:var(--ok); }
+  main { flex:1; padding:20px; max-width:1200px; }
+  header.top { display:flex; gap:10px; align-items:center; margin-bottom:16px; flex-wrap:wrap; }
+  header.top h2 { margin:0; font-size:22px; }
+  #conn { font-size:12px; color:var(--mut); }
+  #conn.live { color:var(--ok); }
+  .grid { display:grid; gap:14px; grid-template-columns:repeat(auto-fit,minmax(290px,1fr)); }
+  .card { background:var(--card); border:1px solid rgba(255,255,255,.1); border-radius:18px; padding:16px;
+    animation:rise .5s cubic-bezier(.2,.9,.25,1.1) both; }
+  @keyframes rise { from { opacity:0; transform:translateY(14px);} to { opacity:1; transform:none;} }
+  .card h3 { margin:0 0 10px; font-size:12.5px; text-transform:uppercase; letter-spacing:1.2px; color:var(--mut); }
+  .stat { font-size:30px; font-weight:800; }
+  .stat small { font-size:13px; color:var(--mut); font-weight:400; }
+  ul { margin:0; padding-left:18px; } li { margin:6px 0; font-size:14.5px; }
+  input,select,button.inline { border-radius:10px; border:1px solid rgba(255,255,255,.18); background:rgba(0,0,0,.35);
+    color:var(--txt); padding:8px 10px; font-size:14px; }
+  button.inline { cursor:pointer; background:rgba(56,189,248,.18); border-color:rgba(56,189,248,.4); }
+  form.row { display:flex; gap:6px; margin-top:10px; flex-wrap:wrap; } form.row input { flex:1; min-width:100px; }
+  .bar { height:10px; border-radius:99px; background:rgba(255,255,255,.12); overflow:hidden; margin-top:6px; }
+  .bar > div { height:100%; border-radius:99px; background:linear-gradient(90deg,var(--acc),#a78bfa); transition:width .8s cubic-bezier(.2,.9,.3,1.2); }
+  .bar.over > div { background:linear-gradient(90deg,var(--warn),var(--bad)); }
+  .pill { display:inline-block; font-size:11.5px; padding:2px 9px; border-radius:99px; background:rgba(255,255,255,.12); margin-left:6px; }
+  .pri1 { border-left:4px solid var(--bad); } .pri2 { border-left:4px solid var(--warn); } .pri3 { border-left:4px solid var(--ok); }
+  .cal { display:grid; grid-template-columns:repeat(7,1fr); gap:6px; }
+  .cal .d { min-height:86px; background:rgba(255,255,255,.05); border-radius:12px; padding:6px; font-size:12px; }
+  .cal .d.today { outline:2px solid var(--acc); }
+  .cal .d b { display:block; margin-bottom:4px; }
+  .cal .ev { background:rgba(56,189,248,.25); border-radius:6px; padding:1px 5px; margin:2px 0; font-size:11px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .tt { display:grid; grid-template-columns:90px repeat(7,1fr); gap:6px; font-size:12.5px; }
+  .tt .h { color:var(--mut); text-transform:uppercase; font-size:11px; letter-spacing:.8px; }
+  .tt .c { background:rgba(255,255,255,.05); border-radius:10px; padding:6px; min-height:52px; }
+  .memberchip { display:inline-block; width:12px; height:12px; border-radius:50%; margin-right:6px; vertical-align:baseline; }
+  section.page { display:none; } section.page.on { display:block; animation:rise .4s ease both; }
+  canvas.chart { width:100%; height:180px; }
+  #chatlog { max-height:220px; overflow:auto; display:flex; flex-direction:column; gap:6px; margin-bottom:8px; }
   #chatlog div { background:rgba(0,0,0,.3); border-radius:12px; padding:8px 10px; font-size:14px; }
-  section.page { display:none; } section.page.on { display:block; }
+  @media (max-width:760px) { aside { width:64px; } aside button span { display:none; } aside h1 { font-size:0; } aside h1::after { content:'🏡'; font-size:22px; } }
 </style>
 </head>
 <body>
-<header>
+<aside>
   <h1>🏡 FamigliaOS</h1>
-  <nav id="tabs">
-    <button data-p="oggi" class="on">Oggi</button><button data-p="casa">Casa</button><button data-p="cucina">Cucina</button>
-    <button data-p="soldi">Soldi</button><button data-p="ai">✨ AI</button><a href="/wall.html" style="align-self:center;font-size:13px;color:var(--acc)">📺 Wall</a>
-  </nav>
-</header>
+  <button data-p="dash" class="on">📊 <span>Dashboard</span></button>
+  <button data-p="cal">📅 <span>Calendario</span></button>
+  <button data-p="plan">🗓️ <span>Planning</span></button>
+  <button data-p="task">✅ <span>Attività</span></button>
+  <button data-p="shop">🛒 <span>Spesa</span></button>
+  <button data-p="food">🍝 <span>Pasti</span></button>
+  <button data-p="money">💰 <span>Budget</span></button>
+  <button data-p="fam">👨‍👩‍👧 <span>Famiglia</span></button>
+  <button data-p="wall">📺 <span>Wallboard</span></button>
+  <button data-p="ai">✨ <span>AI</span></button>
+  <div style="margin-top:auto;padding:8px;font-size:11px;color:var(--mut)"><span class="dot" id="wsdot"></span> <span id="conn">connessione…</span></div>
+</aside>
 <main>
-  <section class="page on" id="p-oggi">
-    <div class="card"><h2>🕰️ Oggi</h2><div id="clock">--:--</div><div id="date"></div>
-      <form class="row" id="f-sync"><button class="inline">🔄 Sync Nextcloud</button><span id="syncmsg" style="font-size:12px;opacity:.7"></span></form></div>
-    <div class="card"><h2>📅 Da Nextcloud</h2><ul id="events"><li>…</li></ul></div>
-    <div class="card tip"><h2>✨ Consigli smart</h2><ul id="tips"><li>…</li></ul></div>
-    <div class="card"><h2>🏆 Scoreboard</h2><ul id="board"><li>…</li></ul></div>
-  </section>
-  <section class="page" id="p-casa">
-    <div class="card"><h2>🧹 Faccende</h2><ul id="chores"><li>…</li></ul>
-      <form class="row" id="f-chore"><input name="title" placeholder="Nuova faccenda…" required><input name="member" placeholder="Chi?" style="max-width:90px"><button class="inline">+</button></form></div>
-    <div class="card"><h2>🎁 Premi</h2><ul id="rewards"><li>…</li></ul>
+  <header class="top"><h2 id="title">Dashboard</h2>
+    <span style="flex:1"></span>
+    <button class="inline" id="b-sync">🔄 Sync Nextcloud</button>
+    <a href="/api/calendar.ics" style="font-size:13px;color:var(--acc)">⬇ .ics</a>
+    <span id="syncmsg" style="font-size:12px;color:var(--mut)"></span>
+  </header>
+
+  <section class="page on" id="p-dash"><div class="grid">
+    <div class="card"><h3>🕰️ Oggi</h3><div class="stat" id="clock">--:--</div><div id="date" style="color:var(--mut)"></div>
+      <ul id="d-events" style="margin-top:8px"></ul></div>
+    <div class="card"><h3>💰 Budget mese</h3><div class="stat"><span id="d-bal">…</span><small> € saldo</small></div>
+      <canvas class="chart" id="ch-budget" width="600" height="180"></canvas><div id="d-alerts"></div></div>
+    <div class="card"><h3>✅ Attività</h3><div class="stat"><span id="d-open">…</span><small> aperte · </small><span id="d-done">…</span><small> fatte</small></div>
+      <ul id="d-top"></ul></div>
+    <div class="card"><h3>🍝 Stasera + 🛒 spesa</h3><ul id="d-food"></ul></div>
+    <div class="card"><h3>✨ Consigli smart</h3><ul id="d-tips"></ul></div>
+    <div class="card"><h3>🏆 Scoreboard</h3><ul id="d-board"></ul></div>
+  </div></section>
+
+  <section class="page" id="p-cal"><div class="card"><h3>📅 Calendario mensile — per membro colorato</h3>
+    <div style="display:flex;gap:8px;margin-bottom:10px"><button class="inline" id="cal-prev">‹</button><b id="cal-label"></b><button class="inline" id="cal-next">›</button></div>
+    <div class="cal" id="cal"></div>
+    <form class="row" id="f-event"><input name="title" placeholder="Nuovo evento…" required><input name="start" type="datetime-local" required><input name="member" placeholder="Chi?" style="max-width:90px"><button class="inline">+</button></form>
+  </div></section>
+
+  <section class="page" id="p-plan"><div class="card"><h3>🗓️ Planning settimanale lavoro/scuola per membro</h3>
+    <div class="tt" id="tt"></div>
+    <form class="row" id="f-tt"><input name="member" placeholder="Membro" required style="max-width:100px"><input name="day" placeholder="lun" required style="max-width:60px"><input name="slot" placeholder="mattina" style="max-width:90px"><input name="label" placeholder="Cosa?" required><button class="inline">OK</button></form>
+  </div></section>
+
+  <section class="page" id="p-task"><div class="grid">
+    <div class="card"><h3>✅ Attività — priorità e scadenze</h3><ul id="chores"></ul>
+      <form class="row" id="f-chore"><input name="title" placeholder="Nuova attività…" required><input name="member" placeholder="Chi?" style="max-width:80px"><select name="priority"><option value="1">🔴 alta</option><option value="2" selected>🟡 media</option><option value="3">🟢 bassa</option></select><input name="due" type="date"><button class="inline">+</button></form></div>
+    <div class="card"><h3>🎁 Premi</h3><ul id="rewards"></ul>
       <form class="row" id="f-reward"><input name="title" placeholder="Nuovo premio…" required><input name="cost" type="number" placeholder="pt" style="max-width:70px"><button class="inline">+</button></form></div>
-    <div class="card"><h2>🎒 Scuola</h2><ul id="school"><li>…</li></ul>
+    <div class="card"><h3>🎒 Scuola</h3><ul id="school"></ul>
       <form class="row" id="f-school"><input name="member" placeholder="Figlio" required><input name="subject" placeholder="Materia/info" required><button class="inline">+</button></form></div>
-    <div class="card"><h2>💬 Bacheca</h2><ul id="msgs"><li>…</li></ul>
-      <form class="row" id="f-msg"><input name="text" placeholder="Messaggio alla famiglia…" required><button class="inline">→</button></form></div>
-  </section>
-  <section class="page" id="p-cucina">
-    <div class="card"><h2>🛒 Spesa</h2><ul id="shop"><li>…</li></ul>
-      <form class="row" id="f-shop"><input name="item" placeholder="Aggiungi voce…" required><button class="inline">+</button></form></div>
-    <div class="card"><h2>🍳 Ricette</h2><ul id="recipes"><li>…</li></ul>
-      <form class="row" id="f-recipe"><input name="title" placeholder="Nuova ricetta…" required><button class="inline">+</button></form></div>
-    <div class="card"><h2>🍝 Pasti settimana</h2><ul id="meals"><li>…</li></ul>
+  </div></section>
+
+  <section class="page" id="p-shop"><div class="grid">
+    <div class="card"><h3>🛒 Lista — categorie, quantità, prezzi <span class="pill" id="shop-total"></span></h3><div id="shop-groups"></div>
+      <form class="row" id="f-shop"><input name="item" placeholder="Voce…" required><input name="qty" placeholder="qtà" style="max-width:60px"><input name="price" type="number" step="0.01" placeholder="€" style="max-width:70px"><input name="category" placeholder="Categoria" style="max-width:100px"><button class="inline">+</button></form></div>
+    <div class="card"><h3>📋 Modelli riutilizzabili</h3><ul id="templates"></ul>
+      <form class="row" id="f-tpl"><input name="name" placeholder="Nome modello" required><input name="items" placeholder="Latte|Freschi,Pane|Forno" required><button class="inline">Salva</button></form></div>
+  </div></section>
+
+  <section class="page" id="p-food"><div class="grid">
+    <div class="card"><h3>🍝 Pasti settimana</h3><ul id="meals"></ul>
       <form class="row" id="f-meal"><input name="day" type="date" required><input name="slot" placeholder="cena" style="max-width:70px"><input name="title" placeholder="Cosa?" required><button class="inline">OK</button></form></div>
-    <div class="card"><h2>🥫 Dispensa</h2><ul id="pantry"><li>…</li></ul>
+    <div class="card"><h3>🍳 Ricette</h3><ul id="recipes"></ul>
+      <form class="row" id="f-recipe"><input name="title" placeholder="Nuova ricetta…" required><button class="inline">+</button></form></div>
+    <div class="card"><h3>🥫 Dispensa e scadenze</h3><ul id="pantry"></ul>
       <form class="row" id="f-pantry"><input name="item" placeholder="Prodotto…" required><input name="expiry" type="date"><button class="inline">+</button></form></div>
-  </section>
-  <section class="page" id="p-soldi">
-    <div class="card"><h2>💰 Budget — saldo: <span id="bal">…</span>€</h2><ul id="budget"><li>…</li></ul>
+  </div></section>
+
+  <section class="page" id="p-money"><div class="grid">
+    <div class="card"><h3>💰 Movimenti — saldo <b id="bal"></b>€</h3><ul id="budget"></ul>
       <form class="row" id="f-budget"><input name="amount" type="number" step="0.01" placeholder="€" required style="max-width:80px"><input name="category" placeholder="Categoria"><input name="note" placeholder="Nota"><button class="inline">− Spesa</button></form></div>
-    <div class="card"><h2>🎂 Compleanni</h2><ul id="bday"><li>…</li></ul>
+    <div class="card"><h3>🚦 Limiti categoria</h3><div id="limits"></div>
+      <form class="row" id="f-limit"><input name="category" placeholder="Categoria" required><input name="cap" type="number" step="0.01" placeholder="Limite €" required><button class="inline">OK</button></form></div>
+    <div class="card"><h3>🎂 Compleanni e regali</h3><ul id="bday"></ul>
       <form class="row" id="f-bday"><input name="name" placeholder="Nome" required><input name="date" type="date" required><button class="inline">+</button></form></div>
+  </div></section>
+
+  <section class="page" id="p-fam"><div class="grid" id="fam-grid"></div>
+    <div class="card"><h3>💬 Bacheca famiglia</h3><ul id="msgs"></ul>
+      <form class="row" id="f-msg"><input name="text" placeholder="Messaggio…" required><button class="inline">→</button></form></div>
   </section>
-  <section class="page" id="p-ai">
-    <div class="card tip"><h2>✨ Concierge AI (locale-first)</h2><div id="chatlog"></div>
-      <form class="row" id="f-chat"><input name="message" placeholder='Chiedi: "cosa cucino stasera?"' required><button class="inline">→</button></form></div>
-  </section>
+
+  <section class="page" id="p-wall"><div class="card"><h3>📺 Wallboard cucina</h3>
+    <p style="color:var(--mut);font-size:14px">Fullscreen gigante per il tablet: tipografia da 3 metri, rotazione agenda + spesa + tips, wake-lock, token read-only revocabile.</p>
+    <a href="/wall.html?token=demo"><button class="inline">Apri wallboard →</button></a></div></section>
+
+  <section class="page" id="p-ai"><div class="card"><h3>✨ Concierge AI (locale-first: Ollama → fallback)</h3>
+    <div id="chatlog"></div>
+    <form class="row" id="f-chat"><input name="message" placeholder='Chiedi: "cosa cucino stasera?"' required><button class="inline">→</button></form></div></section>
 </main>
 <script>
   const $ = (id) => document.getElementById(id);
   const j = async (u, o) => (await fetch(u, o)).json();
-  document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => {
-    document.querySelectorAll('#tabs button').forEach(x => x.classList.remove('on')); b.classList.add('on');
+  const NAMES = { dash:'Dashboard', cal:'Calendario', plan:'Planning', task:'Attività', shop:'Spesa', food:'Pasti', money:'Budget', fam:'Famiglia', wall:'Wallboard', ai:'AI' };
+  document.querySelectorAll('aside button').forEach(b => b.onclick = () => {
+    document.querySelectorAll('aside button').forEach(x => x.classList.remove('on')); b.classList.add('on');
     document.querySelectorAll('.page').forEach(p => p.classList.remove('on')); $('p-' + b.dataset.p).classList.add('on');
+    $('title').textContent = NAMES[b.dataset.p];
   });
+  // realtime: il server spinge refresh via WebSocket a ogni scrittura
+  function ws() {
+    const s = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
+    s.onopen = () => { $('conn').textContent = 'live · sync realtime'; $('conn').classList.add('live'); };
+    s.onmessage = (e) => { try { if (JSON.parse(e.data).type === 'refresh') load(); } catch {} };
+    s.onclose = () => { $('conn').textContent = 'riconnessione…'; $('conn').classList.remove('live'); setTimeout(ws, 3000); };
+  }
+  ws();
   const tick = () => { const d = new Date();
     $('clock').textContent = d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});
     $('date').textContent = d.toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'}); };
   tick(); setInterval(tick, 10000);
+  let calCursor = new Date(); calCursor.setDate(1);
+  let ALL_EVENTS = [], MEMBERS = [];
+  const mcolor = (n) => (MEMBERS.find(m => m.name === n) || {}).color || '#38bdf8';
+  function drawBudgetChart(byCat) {
+    const c = $('ch-budget'), x = c.getContext('2d'); x.clearRect(0, 0, c.width, c.height);
+    const max = Math.max(1, ...byCat.map(b => b.s));
+    byCat.slice(0, 8).forEach((b, i) => {
+      const w = c.width / 8, h = (b.s / max) * 120, px = i * w + 12;
+      const g = x.createLinearGradient(0, 140 - h, 0, 140); g.addColorStop(0, '#38bdf8'); g.addColorStop(1, '#a78bfa');
+      x.fillStyle = g; x.beginPath(); x.roundRect(px, 140 - h, w - 24, h, 8); x.fill();
+      x.fillStyle = '#93a1b8'; x.font = '20px system-ui'; x.fillText((b.category || '?').slice(0, 8), px, 165);
+    });
+  }
+  function drawCal() {
+    const y = calCursor.getFullYear(), m = calCursor.getMonth();
+    $('cal-label').textContent = calCursor.toLocaleDateString('it-IT', { month: 'long', year: 'numeric' });
+    const first = new Date(y, m, 1); let start = (first.getDay() + 6) % 7;
+    const days = new Date(y, m + 1, 0).getDate();
+    const today = new Date().toISOString().slice(0, 10);
+    let html = '';
+    for (let i = 0; i < start; i++) html += '<div></div>';
+    for (let d = 1; d <= days; d++) {
+      const key = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+      const evs = ALL_EVENTS.filter(e => (e.start || '').slice(0, 10) === key).slice(0, 3);
+      html += `<div class="d${key === today ? ' today' : ''}"><b>${d}</b>${evs.map(e => `<div class="ev" style="border-left:3px solid ${mcolor(e.member)}">${e.title}</div>`).join('')}</div>`;
+    }
+    $('cal').innerHTML = html;
+  }
+  $('cal-prev').onclick = () => { calCursor.setMonth(calCursor.getMonth() - 1); drawCal(); };
+  $('cal-next').onclick = () => { calCursor.setMonth(calCursor.getMonth() + 1); drawCal(); };
   async function load() {
     const t = await j('/api/today');
-    $('events').innerHTML = t.events.map(e=>`<li><b>${e.title}</b> <small>${(e.start||'').slice(11,16)}</small></li>`).join('') || '<li>Giorno libero 🎉</li>';
-    $('tips').innerHTML = (await j('/api/ai/tips')).tips.map(x=>`<li>${x.icon} ${x.text}</li>`).join('');
-    $('board').innerHTML = (await j('/api/scoreboard')).board.map(m=>`<li><b>${m.name}</b> · ${m.points}pt <small>(${m.role})</small></li>`).join('');
-    $('chores').innerHTML = (await j('/api/chores')).chores.filter(c=>!c.done).map(c=>`<li>${c.title} <small>· ${c.member} · +${c.points}</small> <button class="inline" onclick="doneChore(${c.id})">✓</button></li>`).join('') || '<li>Tutto fatto ✨</li>';
-    $('rewards').innerHTML = (await j('/api/rewards')).rewards.map(r=>`<li>${r.title} <small>· ${r.cost}pt ${r.claimed_by?('· 🎉 '+r.claimed_by):''}</small></li>`).join('');
-    $('school').innerHTML = (await j('/api/school')).rows.map(s=>`<li><b>${s.member}</b> — ${s.subject} <small>${s.info||''}</small></li>`).join('') || '<li>—</li>';
-    $('msgs').innerHTML = (await j('/api/messages')).rows.map(m=>`<li><b>${m.author}:</b> ${m.text}</li>`).join('');
-    $('shop').innerHTML = (await j('/api/shopping')).items.filter(i=>!i.done).map(i=>`<li><span onclick="togShop(${i.id})" style="cursor:pointer">⬜ ${i.item}</span></li>`).join('') || '<li>Lista vuota</li>';
-    $('recipes').innerHTML = (await j('/api/recipes')).recipes.map(r=>`<li><b>${r.title}</b> <button class="inline" onclick="toShop(${r.id})">→ spesa</button></li>`).join('');
-    $('meals').innerHTML = (await j('/api/meals/week')).meals.slice(-8).map(m=>`<li>${m.day} <b>${m.slot}</b>: ${m.title}</li>`).join('') || '<li>—</li>';
-    $('pantry').innerHTML = (await j('/api/pantry')).rows.map(p=>`<li>${p.item} <small>scade ${p.expiry||'—'}</small></li>`).join('') || '<li>—</li>';
-    const b = await j('/api/budget'); $('bal').textContent = b.balance;
-    $('budget').innerHTML = b.rows.slice(0,8).map(x=>`<li>${x.day} <b>${x.amount}€</b> ${x.category} <small>${x.note||''}</small></li>`).join('');
-    $('bday').innerHTML = (await j('/api/birthdays')).rows.map(x=>`<li>🎂 <b>${x.name}</b> ${x.date} <small>${x.gift_idea||''}</small></li>`).join('');
+    MEMBERS = (await j('/api/members')).members;
+    ALL_EVENTS = (await j('/api/events')).events;
+    drawCal();
+    $('d-events').innerHTML = t.events.map(e => `<li><span class="memberchip" style="background:${mcolor(e.member)}"></span><b>${e.title}</b> <small>${(e.start || '').slice(11, 16)}</small></li>`).join('') || '<li>Giorno libero 🎉</li>';
+    $('d-tips').innerHTML = (await j('/api/ai/tips')).tips.map(x => `<li>${x.icon} ${x.text}</li>`).join('');
+    $('d-board').innerHTML = (await j('/api/scoreboard')).board.map(m => `<li><span class="memberchip" style="background:${m.color || '#38bdf8'}"></span><b>${m.name}</b> · ${m.points}pt</li>`).join('');
+    const st = await j('/api/chores/stats'); $('d-open').textContent = st.open; $('d-done').textContent = st.done;
+    $('d-top').innerHTML = (await j('/api/chores')).chores.filter(c => !c.done).slice(0, 4).map(c => `<li>${c.title} <small>· ${c.member}</small></li>`).join('');
+    const meals = (await j('/api/meals/week')).meals;
+    const tonight = meals.find(m => m.day === t.date && m.slot === 'cena');
+    $('d-food').innerHTML = `<li>🍝 Stasera: <b>${tonight ? tonight.title : '— da decidere'}</b></li>` + t.shopping.slice(0, 4).map(s => `<li>🛒 ${s.item}</li>`).join('');
+    // task con priorità
+    $('chores').innerHTML = (await j('/api/chores')).chores.filter(c => !c.done).map(c => `<li class="pri${c.priority || 2}">${c.title} <small>· ${c.member} · +${c.points}${c.due ? ' · ⏰' + c.due : ''}</small> <button class="inline" onclick="doneChore(${c.id})">✓</button></li>`).join('') || '<li>Tutto fatto ✨</li>';
+    $('rewards').innerHTML = (await j('/api/rewards')).rewards.map(r => `<li>${r.title} <small>· ${r.cost}pt${r.claimed_by ? ' · 🎉' + r.claimed_by : ''}</small></li>`).join('');
+    $('school').innerHTML = (await j('/api/school')).rows.map(s => `<li><b>${s.member}</b> — ${s.subject} <small>${s.info || ''}</small></li>`).join('') || '<li>—</li>';
+    // spesa raggruppata per categoria con totale
+    const sh = await j('/api/shopping');
+    $('shop-total').textContent = 'tot ' + sh.total_aperto + '€';
+    const groups = {};
+    sh.items.filter(i => !i.done).forEach(i => { (groups[i.category || 'Varie'] = groups[i.category || 'Varie'] || []).push(i); });
+    $('shop-groups').innerHTML = Object.entries(groups).map(([g, items]) =>
+      `<b style="font-size:12px;color:var(--mut)">${g.toUpperCase()}</b><ul>${items.map(i => `<li><span onclick="togShop(${i.id})" style="cursor:pointer">⬜ ${i.item}</span> <small>×${i.qty || 1}${i.price ? ' · ' + i.price + '€' : ''}</small></li>`).join('')}</ul>`).join('') || '<li>Lista vuota</li>';
+    $('templates').innerHTML = (await j('/api/templates')).templates.map(t2 => `<li>${t2.name} <button class="inline" onclick="applyTpl(${t2.id})">usa</button></li>`).join('') || '<li>Nessun modello — salva la spesa tipo!</li>';
+    $('recipes').innerHTML = (await j('/api/recipes')).recipes.map(r => `<li><b>${r.title}</b> <button class="inline" onclick="toShop(${r.id})">→ spesa</button></li>`).join('');
+    $('meals').innerHTML = meals.slice(-10).map(m => `<li>${m.day} <b>${m.slot}</b>: ${m.title}</li>`).join('') || '<li>—</li>';
+    $('pantry').innerHTML = (await j('/api/pantry')).rows.map(p => `<li>${p.item} <small>scade ${p.expiry || '—'}</small></li>`).join('') || '<li>—</li>';
+    // budget con barre + alert
+    const b = await j('/api/budget');
+    $('bal').textContent = b.balance; $('d-bal').textContent = b.balance;
+    drawBudgetChart(b.byCat || []);
+    $('d-alerts').innerHTML = (b.alerts || []).map(a => `<div style="color:var(--warn);font-size:13px">${a}</div>`).join('');
+    $('budget').innerHTML = b.rows.slice(0, 8).map(x => `<li>${x.day} <b>${x.amount}€</b> ${x.category} <small>${x.note || ''}</small></li>`).join('');
+    $('limits').innerHTML = (b.limits || []).map(l => {
+      const spent = (b.byCat.find(c => c.category === l.category) || {}).s || 0;
+      const pct = Math.min(100, Math.round(spent / l.cap * 100));
+      return `<div style="margin:8px 0"><b>${l.category}</b> <small>${spent}€ / ${l.cap}€</small><div class="bar${spent > l.cap ? ' over' : ''}"><div style="width:${pct}%"></div></div></div>`;
+    }).join('') || '<small style="color:var(--mut)">Nessun limite — es. Spesa 400€</small>';
+    $('bday').innerHTML = (await j('/api/birthdays')).rows.map(x => `<li>🎂 <b>${x.name}</b> ${x.date} <small>${x.gift_idea || ''}</small></li>`).join('');
+    // famiglia con salute + planning
+    $('fam-grid').innerHTML = MEMBERS.map(m => `<div class="card"><h3><span class="memberchip" style="background:${m.color || '#38bdf8'}"></span>${m.name} · ${m.role} · ${m.points}pt</h3>
+      <div style="font-size:13px;color:var(--mut)">🩺 ${m.health || '—'} · ⚠️ ${m.allergies || '—'} · 🆘 ${m.emergency || '—'}</div>
+      <form class="row" onsubmit="saveMember(event,${m.id})"><input name="health" placeholder="Salute" value="${m.health || ''}"><input name="allergies" placeholder="Allergie" value="${m.allergies || ''}"><input name="emergency" placeholder="Emergenza" value="${m.emergency || ''}"><button class="inline">💾</button></form></div>`).join('');
+    $('msgs').innerHTML = (await j('/api/messages')).rows.map(m => `<li><b>${m.author}:</b> ${m.text}</li>`).join('');
+    const tt = (await j('/api/timetable')).rows;
+    const days = ['lun', 'mar', 'mer', 'gio', 'ven', 'sab', 'dom'];
+    $('tt').innerHTML = '<div></div>' + days.map(d => `<div class="h">${d}</div>`).join('') +
+      ['mattina', 'pomeriggio', 'sera'].map(s => `<div class="h">${s}</div>` + days.map(d => {
+        const hit = tt.filter(x => x.day === d && x.slot === s);
+        return `<div class="c">${hit.map(h => `<div><span class="memberchip" style="background:${mcolor(h.member)}"></span>${h.member}: ${h.label}</div>`).join('')}</div>`;
+      }).join('')).join('');
   }
-  window.doneChore = async (id) => { await j('/api/chores/'+id+'/done',{method:'POST'}); load(); };
-  window.togShop = async (id) => { await j('/api/shopping/'+id+'/toggle',{method:'POST'}); load(); };
-  window.toShop = async (id) => { await j('/api/meals/to-shopping',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({recipe_id:id})}); load(); };
-  const post = (id, url, extra={}) => $(id).onsubmit = async (e) => { e.preventDefault();
-    await j(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...Object.fromEntries(new FormData(e.target)),...extra})});
-    e.target.reset(); load(); };
-  post('f-chore','/api/chores'); post('f-reward','/api/rewards'); post('f-school','/api/school');
-  post('f-msg','/api/messages',{author:'Famiglia'}); post('f-shop','/api/shopping'); post('f-recipe','/api/recipes');
-  post('f-meal','/api/meals'); post('f-pantry','/api/pantry'); post('f-budget','/api/budget'); post('f-bday','/api/birthdays');
-  $('f-sync').onsubmit = async (e) => { e.preventDefault(); $('syncmsg').textContent = 'sincronizzo…';
-    const r = await j('/api/nextcloud/sync',{method:'POST'}); $('syncmsg').textContent = r.ok ? `OK: ${r.upserted||0} eventi` : (r.reason || r.error); load(); };
+  window.doneChore = async (id) => { await j('/api/chores/' + id + '/done', { method: 'POST' }); };
+  window.togShop = async (id) => { await j('/api/shopping/' + id + '/toggle', { method: 'POST' }); };
+  window.toShop = async (id) => { await j('/api/meals/to-shopping', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ recipe_id: id }) }); };
+  window.applyTpl = async (id) => { await j('/api/templates/' + id + '/apply', { method: 'POST' }); };
+  window.saveMember = async (e, id) => { e.preventDefault();
+    await j('/api/members/' + id, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.fromEntries(new FormData(e.target))) }); };
+  const post = (id, url, extra = {}) => $(id).onsubmit = async (e) => { e.preventDefault();
+    await j(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...Object.fromEntries(new FormData(e.target)), ...extra }) });
+    e.target.reset(); };
+  post('f-chore', '/api/chores'); post('f-reward', '/api/rewards'); post('f-school', '/api/school');
+  post('f-msg', '/api/messages', { author: 'Famiglia' }); post('f-shop', '/api/shopping'); post('f-recipe', '/api/recipes');
+  post('f-meal', '/api/meals'); post('f-pantry', '/api/pantry'); post('f-budget', '/api/budget'); post('f-bday', '/api/birthdays');
+  post('f-tpl', '/api/templates'); post('f-limit', '/api/limits'); post('f-tt', '/api/timetable'); post('f-event', '/api/events');
+  $('b-sync').onclick = async () => { $('syncmsg').textContent = 'sincronizzo…';
+    const r = await j('/api/nextcloud/sync', { method: 'POST' }); $('syncmsg').textContent = r.ok ? `OK: ${r.upserted || 0} eventi` : (r.reason || r.error); };
   $('f-chat').onsubmit = async (e) => { e.preventDefault(); const m = new FormData(e.target).get('message');
     $('chatlog').innerHTML += `<div>🧑 ${m}</div>`; e.target.reset();
-    const r = await j('/api/ai/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:m})});
+    const r = await j('/api/ai/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: m }) });
     $('chatlog').innerHTML += `<div>🏡 ${r.reply}</div>`; };
   load();
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(()=>{});
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
 </script>
 </body>
 </html>

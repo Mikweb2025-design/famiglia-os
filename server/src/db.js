@@ -21,6 +21,26 @@ export function initDb(p) {
     CREATE TABLE IF NOT EXISTS messages(id INTEGER PRIMARY KEY AUTOINCREMENT, author TEXT, text TEXT, ack INTEGER DEFAULT 0, created_at TEXT DEFAULT (datetime('now')));
     CREATE TABLE IF NOT EXISTS documents(id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT, tag TEXT DEFAULT '', note TEXT DEFAULT '');
   `);
+  // migrazioni leggere stile OpenFamily (colonne/categorie/prezzi)
+  const col = (t, c, def) => {
+    const has = db.prepare(`PRAGMA table_info(${t})`).all().some(r => r.name === c);
+    if (!has) db.exec(`ALTER TABLE ${t} ADD COLUMN ${c} ${def}`);
+  };
+  col('shopping', 'price', 'REAL DEFAULT 0');
+  col('shopping', 'qty', 'TEXT DEFAULT "1"');
+  col('shopping', 'category', 'TEXT DEFAULT ""');
+  col('chores', 'priority', 'INTEGER DEFAULT 2');
+  col('chores', 'due', 'TEXT DEFAULT ""');
+  col('members', 'health', 'TEXT DEFAULT ""');
+  col('members', 'allergies', 'TEXT DEFAULT ""');
+  col('members', 'emergency', 'TEXT DEFAULT ""');
+  col('members', 'color', 'TEXT DEFAULT "#7dd3fc"');
+  col('budget', 'recurring', 'TEXT DEFAULT ""');
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS templates(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, items TEXT);
+    CREATE TABLE IF NOT EXISTS timetable(member TEXT, day TEXT, slot TEXT, label TEXT, PRIMARY KEY(member, day, slot));
+    CREATE TABLE IF NOT EXISTS limits(category TEXT PRIMARY KEY, cap REAL);
+  `);
   const seed = (sql, params = []) => db.prepare(sql).run(...params);
   if (!db.prepare('SELECT COUNT(*) c FROM members').get().c) {
     seed("INSERT INTO members(name,role,pin) VALUES ('Marco','genitore','1234'),('Sofia','figlio',''),('Tutti','famiglia','')");
