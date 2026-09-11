@@ -3,8 +3,10 @@
 import { DAVClient } from 'tsdav';
 import ical from 'node-ical';
 
-export async function syncNextcloud(db) {
-  const { NEXTCLOUD_URL, NEXTCLOUD_USER, NEXTCLOUD_APP_PASSWORD } = process.env;
+export async function syncNextcloud(db, ov = {}) {
+  const NEXTCLOUD_URL = ov.url ?? process.env.NEXTCLOUD_URL;
+  const NEXTCLOUD_USER = ov.user ?? process.env.NEXTCLOUD_USER;
+  const NEXTCLOUD_APP_PASSWORD = ov.pass ?? process.env.NEXTCLOUD_APP_PASSWORD;
   if (!NEXTCLOUD_URL || !NEXTCLOUD_USER || !NEXTCLOUD_APP_PASSWORD) {
     return { skipped: true, reason: 'Imposta NEXTCLOUD_URL/USER/APP_PASSWORD nel .env (auto-discovery come OpenFamily)' };
   }

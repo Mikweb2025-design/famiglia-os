@@ -8,6 +8,7 @@ import { WebSocketServer } from 'ws';
 import { initDb, getCounts } from './db.js';
 import { syncNextcloud } from './nextcloud.js';
 import { smartTips, aiChat } from './ai.js';
+import { hashPw, verifyPw, newToken, isSetup, authMiddleware, requireParent } from './auth.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const WEB_DIR = path.resolve(__dirname, '../../web');
@@ -27,6 +28,11 @@ app.use((req, res, next) => {
 
 const ok = (res, data) => res.json({ ok: true, ...data });
 const all = (sql, p = []) => db.prepare(sql).all(...p);
+// settings persistenti (DB) con fallback .env — la pagina Impostazioni ci scrive
+const getSetting = (k, fb = '') => db.prepare('SELECT value v FROM settings WHERE key = ?').get(k)?.v ?? fb ?? '';
+const setSetting = (k, v) => db.prepare('INSERT INTO settings(key, value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value').run(k, String(v ?? ''));
+if (!getSetting('wall_token')) setSetting('wall_token', process.env.WALL_TOKEN || 'demo');
+app.use('/api', authMiddleware(db));
 // realtime stile OpenFamily: ogni scrittura notifica tutti i client via WebSocket
 let wss;
 const ping = (type = 'refresh') => { try { wss?.clients?.forEach(c => c.readyState === 1 && c.send(JSON.stringify({ type }))); } catch {} };
@@ -44,6 +50,112 @@ app.get('/api/today', (req, res) => {
     chores: all('SELECT id, title, member, points FROM chores WHERE done = 0 ORDER BY points DESC LIMIT 12'),
     shopping: all('SELECT id, item FROM shopping WHERE done = 0 LIMIT 12'),
   });
+});
+
+// ---------- auth: setup admin, login password/PIN, invite (stile OpenFamily + PIN condiviso) ----------
+app.get('/api/auth/status', (req, res) => ok(res, { setup: isSetup(db), members: all('SELECT id, name, role FROM members') }));
+app.post('/api/auth/setup', (req, res) => {
+  if (isSetup(db)) return res.status(400).json({ ok: false, error: 'già configurato' });
+  const { name = 'Genitore', password } = req.body;
+  if (!password || password.length < 4) return res.status(400).json({ ok: false, error: 'password min 4 caratteri' });
+  let m = db.prepare('SELECT * FROM members WHERE role = ?').get('genitore') || db.prepare('SELECT * FROM members ORDER BY id').get();
+  db.prepare('UPDATE members SET name = ?, role = ?, password_hash = ? WHERE id = ?').run(name, 'genitore', hashPw(password), m.id);
+  const tok = newToken();
+  db.prepare("INSERT INTO sessions(token, member_id, expiry) VALUES (?,?,datetime('now','+30 days'))").run(tok, m.id);
+  ok(res, { token: tok, member: { id: m.id, name, role: 'genitore' } });
+});
+app.post('/api/auth/login', (req, res) => {
+  const { name, password = '', pin = '' } = req.body;
+  const m = db.prepare('SELECT * FROM members WHERE name = ?').get(name);
+  if (!m) return res.status(401).json({ ok: false, error: 'utente sconosciuto' });
+  const pwOk = m.password_hash && password && verifyPw(m.password_hash, password);
+  const pinOk = !m.password_hash && m.pin && pin && m.pin === pin; // accesso rapido per figli su device condiviso
+  if (!pwOk && !pinOk) return res.status(401).json({ ok: false, error: 'credenziali errate' });
+  const tok = newToken();
+  db.prepare("INSERT INTO sessions(token, member_id, expiry) VALUES (?,?,datetime('now','+30 days'))").run(tok, m.id);
+  ok(res, { token: tok, member: { id: m.id, name: m.name, role: m.role } });
+});
+app.post('/api/auth/logout', (req, res) => {
+  const tok = (req.headers.authorization || '').replace(/^Bearer /, '');
+  if (tok) db.prepare('DELETE FROM sessions WHERE token = ?').run(tok);
+  ok(res, {});
+});
+app.get('/api/auth/me', (req, res) => {
+  const m = req.memberId && db.prepare('SELECT id, name, role, points FROM members WHERE id = ?').get(req.memberId);
+  ok(res, { member: m || null });
+});
+app.post('/api/members', (req, res) => { // genitore crea membro (figlio con PIN, adulto con invite)
+  if (isSetup(db)) {
+    const me = req.memberId && db.prepare('SELECT * FROM members WHERE id = ?').get(req.memberId);
+    if (!me || me.role !== 'genitore') return res.status(403).json({ ok: false, error: 'solo genitori' });
+  }
+  const { name, role = 'figlio', pin = '', password = '' } = req.body;
+  const inv = role === 'genitore' && !password ? newToken().slice(0, 12) : '';
+  const r = db.prepare('INSERT INTO members(name, role, pin, password_hash, invite_token) VALUES (?,?,?,?,?)')
+    .run(name, role, pin, password ? hashPw(password) : '', inv);
+  ok(res, { id: r.lastInsertRowid, invite_token: inv });
+});
+app.get('/api/invite/:token', (req, res) => {
+  const m = db.prepare('SELECT id, name, role FROM members WHERE invite_token = ?').get(req.params.token);
+  if (!m) return res.status(404).json({ ok: false });
+  ok(res, { member: m });
+});
+app.post('/api/invite/:token', (req, res) => { // l'invitato imposta la sua password
+  const m = db.prepare('SELECT * FROM members WHERE invite_token = ?').get(req.params.token);
+  if (!m) return res.status(404).json({ ok: false });
+  const { password } = req.body;
+  if (!password || password.length < 4) return res.status(400).json({ ok: false, error: 'password min 4' });
+  db.prepare('UPDATE members SET password_hash = ?, invite_token = ? WHERE id = ?').run(hashPw(password), '', m.id);
+  const tok = newToken();
+  db.prepare("INSERT INTO sessions(token, member_id, expiry) VALUES (?,?,datetime('now','+30 days'))").run(tok, m.id);
+  ok(res, { token: tok });
+});
+app.post('/api/members/:id/password', (req, res) => {
+  const me = req.memberId && db.prepare('SELECT * FROM members WHERE id = ?').get(req.memberId);
+  const { password, pin = '' } = req.body;
+  if (!me || (me.role !== 'genitore' && String(me.id) !== String(req.params.id)))
+    return res.status(403).json({ ok: false, error: 'non autorizzato' });
+  db.prepare('UPDATE members SET password_hash = ?, pin = ? WHERE id = ?')
+    .run(password ? hashPw(password) : '', pin, req.params.id);
+  ok(res, {});
+});
+
+// ---------- impostazioni (solo genitori una volta attivo il login) ----------
+const guardSettings = (req, res, next) => {
+  if (!isSetup(db)) return next();
+  const m = req.memberId && db.prepare('SELECT * FROM members WHERE id = ?').get(req.memberId);
+  if (!m || m.role !== 'genitore') return res.status(403).json({ ok: false, error: 'solo genitori' });
+  next();
+};
+app.get('/api/settings', guardSettings, (req, res) => {
+  const keys = ['nextcloud_url', 'nextcloud_user', 'ollama_host', 'ai_model', 'ai_base_url', 'theme'];
+  const out = {};
+  keys.forEach(k => out[k] = getSetting(k, { nextcloud_url: process.env.NEXTCLOUD_URL || '', nextcloud_user: process.env.NEXTCLOUD_USER || '', ollama_host: process.env.OLLAMA_HOST || '', ai_model: process.env.AI_MODEL || 'qwen2.5:7b', ai_base_url: process.env.AI_BASE_URL || '', theme: 'dark' }[k]));
+  out.wall_token = getSetting('wall_token');
+  out.has_nc_password = !!getSetting('nextcloud_password', process.env.NEXTCLOUD_APP_PASSWORD || '');
+  out.has_ai_key = !!getSetting('ai_api_key', process.env.AI_API_KEY || '');
+  ok(res, { settings: out });
+});
+app.post('/api/settings', guardSettings, (req, res) => {
+  const allow = ['nextcloud_url', 'nextcloud_user', 'nextcloud_password', 'ollama_host', 'ai_model', 'ai_base_url', 'ai_api_key', 'theme'];
+  for (const k of allow) if (req.body[k] !== undefined && req.body[k] !== '') setSetting(k, req.body[k]);
+  ping();
+  ok(res, {});
+});
+app.post('/api/settings/wall-regen', guardSettings, (req, res) => {
+  const t = newToken().slice(0, 16);
+  setSetting('wall_token', t); ping();
+  ok(res, { wall_token: t });
+});
+app.post('/api/settings/test-nextcloud', guardSettings, async (req, res) => {
+  try {
+    const r = await syncNextcloud(db, {
+      url: req.body.nextcloud_url || getSetting('nextcloud_url', process.env.NEXTCLOUD_URL),
+      user: req.body.nextcloud_user || getSetting('nextcloud_user', process.env.NEXTCLOUD_USER),
+      pass: req.body.nextcloud_password || getSetting('nextcloud_password', process.env.NEXTCLOUD_APP_PASSWORD),
+    });
+    ok(res, r);
+  } catch (e) { res.status(500).json({ ok: false, error: String(e.message || e) }); }
 });
 
 // ---------- eventi: lista + export iCal (stile OpenFamily) ----------
@@ -75,13 +187,19 @@ app.get('/api/chores/stats', (req, res) => {
 
 // ---------- Nextcloud ----------
 app.post('/api/nextcloud/sync', async (req, res) => {
-  try { ok(res, await syncNextcloud(db)); }
-  catch (e) { res.status(500).json({ ok: false, error: String(e.message || e) }); }
+  try {
+    ok(res, await syncNextcloud(db, {
+      url: getSetting('nextcloud_url', process.env.NEXTCLOUD_URL),
+      user: getSetting('nextcloud_user', process.env.NEXTCLOUD_USER),
+      pass: getSetting('nextcloud_password', process.env.NEXTCLOUD_APP_PASSWORD),
+    }));
+    ping();
+  } catch (e) { res.status(500).json({ ok: false, error: String(e.message || e) }); }
 });
 
 // ---------- wallboard (token read-only) ----------
 app.get('/api/wall', (req, res) => {
-  if ((req.query.token || '') !== WALL) return res.status(401).json({ ok: false, error: 'token wallboard non valido' });
+  if ((req.query.token || '') !== getSetting('wall_token')) return res.status(401).json({ ok: false, error: 'token wallboard non valido' });
   const today = new Date().toISOString().slice(0, 10);
   ok(res, {
     date: today,

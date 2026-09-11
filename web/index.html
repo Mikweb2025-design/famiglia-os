@@ -53,6 +53,11 @@
   canvas.chart { width:100%; height:180px; }
   #chatlog { max-height:220px; overflow:auto; display:flex; flex-direction:column; gap:6px; margin-bottom:8px; }
   #chatlog div { background:rgba(0,0,0,.3); border-radius:12px; padding:8px 10px; font-size:14px; }
+  body.light { --bg:#eef2f7; --panel:#ffffff; --side:#ffffff; --card:#ffffff; --txt:#101828; --mut:#5b6b82; }
+  body.light aside, body.light .card { box-shadow:0 6px 24px rgba(16,24,40,.08); }
+  body.light input, body.light select { background:#f2f4f7; }
+  .mchip { border:1px solid rgba(255,255,255,.2); background:var(--card); color:var(--txt); border-radius:14px; padding:8px 12px; cursor:pointer; font-size:14px; }
+  .mchip.on { outline:2px solid var(--acc); }
   @media (max-width:760px) { aside { width:64px; } aside button span { display:none; } aside h1 { font-size:0; } aside h1::after { content:'🏡'; font-size:22px; } }
 </style>
 </head>
@@ -69,6 +74,7 @@
   <button data-p="fam">👨‍👩‍👧 <span>Famiglia</span></button>
   <button data-p="wall">📺 <span>Wallboard</span></button>
   <button data-p="ai">✨ <span>AI</span></button>
+  <button data-p="set">⚙️ <span>Impostazioni</span></button>
   <div style="margin-top:auto;padding:8px;font-size:11px;color:var(--mut)"><span class="dot" id="wsdot"></span> <span id="conn">connessione…</span></div>
 </aside>
 <main>
@@ -148,11 +154,52 @@
   <section class="page" id="p-ai"><div class="card"><h3>✨ Concierge AI (locale-first: Ollama → fallback)</h3>
     <div id="chatlog"></div>
     <form class="row" id="f-chat"><input name="message" placeholder='Chiedi: "cosa cucino stasera?"' required><button class="inline">→</button></form></div></section>
+
+  <section class="page" id="p-set"><div class="grid">
+    <div class="card"><h3>👤 Account e famiglia</h3><div id="me-box" style="font-size:14px;margin-bottom:8px"></div><ul id="set-members"></ul>
+      <form class="row" id="f-member"><input name="name" placeholder="Nome" required style="max-width:110px"><select name="role"><option value="figlio">figlio</option><option value="genitore">genitore</option></select><input name="pin" placeholder="PIN" style="max-width:70px"><button class="inline">Aggiungi</button></form>
+      <div id="invite-box" style="font-size:13px;color:var(--mut);margin-top:8px"></div>
+      <form class="row" id="f-pw"><input name="password" type="password" placeholder="Nuova password/PIN"><button class="inline">💾 Cambia miei accessi</button></form>
+      <div style="margin-top:8px"><button class="inline" id="b-logout">Esci</button></div></div>
+    <div class="card"><h3>☁️ Nextcloud (calendario verità)</h3>
+      <form class="row" id="f-nc"><input name="nextcloud_url" id="nc-url" placeholder="https://cloud.tuo.it"><input name="nextcloud_user" id="nc-user" placeholder="utente"><input name="nextcloud_password" type="password" placeholder="app-password"><button class="inline">💾 Salva</button></form>
+      <div style="margin-top:8px;display:flex;gap:6px"><button class="inline" id="b-nc-test">🔌 Testa</button><button class="inline" id="b-nc-sync">🔄 Sincronizza ora</button></div>
+      <div id="nc-msg" style="font-size:13px;color:var(--mut);margin-top:6px"></div></div>
+    <div class="card"><h3>📺 Wallboard cucina</h3><div id="wall-box" style="font-size:14px"></div>
+      <div style="margin-top:8px;display:flex;gap:6px"><button class="inline" id="b-wall-open">Apri</button><button class="inline" id="b-wall-regen">🎲 Nuovo token</button></div></div>
+    <div class="card"><h3>🤖 AI</h3>
+      <form class="row" id="f-ai"><input name="ollama_host" id="ai-host" placeholder="http://server:11434"><input name="ai_model" id="ai-model" placeholder="qwen2.5:7b"><input name="ai_base_url" id="ai-base" placeholder="fallback OpenAI-compat URL"><input name="ai_api_key" type="password" placeholder="API key fallback"><button class="inline">💾 Salva</button></form></div>
+    <div class="card"><h3>🎨 Aspetto e sistema</h3>
+      <div style="display:flex;gap:6px;margin-bottom:8px"><button class="inline" id="b-light">☀️ Chiaro</button><button class="inline" id="b-dark">🌙 Scuro</button></div>
+      <div id="sys-box" style="font-size:13px;color:var(--mut)"></div>
+      <div style="margin-top:8px;display:flex;gap:6px"><button class="inline" id="b-export">⬇ Export JSON</button></div></div>
+  </div></section>
 </main>
+<!-- overlay login: setup admin / password / PIN rapido su device condiviso -->
+<div id="login" style="display:none;position:fixed;inset:0;background:rgba(5,8,15,.92);z-index:50;align-items:center;justify-content:center;padding:20px">
+  <div class="card" style="max-width:380px;width:100%;background:var(--panel)">
+    <h3 id="login-title">🏡 FamigliaOS</h3>
+    <div id="login-setup">
+      <p style="font-size:14px;color:var(--mut)">Primo avvio: crea l'account genitore amministratore.</p>
+      <form class="row" id="f-setup"><input name="name" placeholder="Nome" value="Genitore" required><input name="password" type="password" placeholder="Password (min 4)" required><button class="inline">Crea →</button></form>
+    </div>
+    <div id="login-form" style="display:none">
+      <div id="login-members" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"></div>
+      <form class="row" id="f-login"><input name="password" type="password" id="login-pw" placeholder="Password o PIN" required><button class="inline">Entra →</button></form>
+      <div id="login-err" style="color:var(--bad);font-size:13px;margin-top:6px"></div>
+    </div>
+  </div>
+</div>
 <script>
   const $ = (id) => document.getElementById(id);
-  const j = async (u, o) => (await fetch(u, o)).json();
-  const NAMES = { dash:'Dashboard', cal:'Calendario', plan:'Planning', task:'Attività', shop:'Spesa', food:'Pasti', money:'Budget', fam:'Famiglia', wall:'Wallboard', ai:'AI' };
+  const tok = () => localStorage.getItem('famos_token') || '';
+  const j = async (u, o = {}) => {
+    o.headers = { ...(o.headers || {}), ...(tok() ? { Authorization: 'Bearer ' + tok() } : {}) };
+    const r = await fetch(u, o);
+    if (r.status === 401 && !u.includes('/api/auth/')) { showLogin(); throw new Error('login'); }
+    return r.json();
+  };
+  const NAMES = { dash: 'Dashboard', cal: 'Calendario', plan: 'Planning', task: 'Attività', shop: 'Spesa', food: 'Pasti', money: 'Budget', fam: 'Famiglia', wall: 'Wallboard', ai: 'AI', set: 'Impostazioni' };
   document.querySelectorAll('aside button').forEach(b => b.onclick = () => {
     document.querySelectorAll('aside button').forEach(x => x.classList.remove('on')); b.classList.add('on');
     document.querySelectorAll('.page').forEach(p => p.classList.remove('on')); $('p-' + b.dataset.p).classList.add('on');
@@ -272,7 +319,79 @@
     $('chatlog').innerHTML += `<div>🧑 ${m}</div>`; e.target.reset();
     const r = await j('/api/ai/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: m }) });
     $('chatlog').innerHTML += `<div>🏡 ${r.reply}</div>`; };
-  load();
+  // ---------- login + impostazioni ----------
+  let loginMember = null, SETUP = false, ME = null;
+  async function showLogin() {
+    const st = await (await fetch('/api/auth/status')).json();
+    SETUP = !st.setup;
+    $('login').style.display = 'flex';
+    $('login-setup').style.display = SETUP ? 'block' : 'none';
+    $('login-form').style.display = SETUP ? 'none' : 'block';
+    $('login-title').textContent = SETUP ? '🏡 Primo avvio' : '🏡 Chi sei?';
+    if (!SETUP) {
+      $('login-members').innerHTML = st.members.map(m => `<button class="mchip" data-n="${m.name}">${m.name} <small>(${m.role})</small></button>`).join('');
+      document.querySelectorAll('.mchip').forEach(b => b.onclick = () => {
+        document.querySelectorAll('.mchip').forEach(x => x.classList.remove('on')); b.classList.add('on');
+        loginMember = b.dataset.n; $('login-pw').focus();
+      });
+      loginMember = st.members[0]?.name;
+      document.querySelectorAll('.mchip')[0]?.classList.add('on');
+    }
+  }
+  $('f-setup').onsubmit = async (e) => { e.preventDefault();
+    const r = await j('/api/auth/setup', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.fromEntries(new FormData(e.target))) });
+    if (r.ok) { localStorage.setItem('famos_token', r.token); $('login').style.display = 'none'; boot(); }
+    else alert(r.error); };
+  $('f-login').onsubmit = async (e) => { e.preventDefault();
+    const pw = new FormData(e.target).get('password');
+    const r = await j('/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: loginMember, password: pw, pin: pw }) });
+    if (r.ok) { localStorage.setItem('famos_token', r.token); $('login').style.display = 'none'; e.target.reset(); boot(); }
+    else $('login-err').textContent = r.error; };
+  $('b-logout').onclick = async () => { await j('/api/auth/logout', { method: 'POST' }); localStorage.removeItem('famos_token'); location.reload(); };
+  async function loadSettings() {
+    const r = await j('/api/settings').catch(() => null);
+    if (!r || !r.ok) return;
+    const s = r.settings;
+    $('nc-url').value = s.nextcloud_url || ''; $('nc-user').value = s.nextcloud_user || '';
+    $('ai-host').value = s.ollama_host || ''; $('ai-model').value = s.ai_model || ''; $('ai-base').value = s.ai_base_url || '';
+    $('wall-box').innerHTML = `Token attuale: <code>${s.wall_token}</code><br><a href="/wall.html?token=${s.wall_token}" style="color:var(--acc)">Apri wallboard →</a>`;
+    if (s.theme === 'light') document.body.classList.add('light');
+    const me = await j('/api/auth/me');
+    ME = me.member;
+    $('me-box').innerHTML = ME ? `Connesso come <b>${ME.name}</b> (${ME.role})` : 'Modalità aperta — imposta una password per attivare il login.';
+    $('set-members').innerHTML = MEMBERS.map(m => `<li>${m.name} <small>(${m.role}${m.invite_token ? ' · invite: ' + m.invite_token : ''})</small></li>`).join('');
+    const bk = await j('/api/backup');
+    $('sys-box').innerHTML = `DB: ${bk.events} eventi · ${bk.chores} faccende · ${bk.shopping} voci spesa · ${bk.members} membri<br>${bk.hint}`;
+  }
+  $('f-nc').onsubmit = async (e) => { e.preventDefault();
+    await j('/api/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.fromEntries(new FormData(e.target))) });
+    $('nc-msg').textContent = 'Salvato ✓'; };
+  $('f-ai').onsubmit = async (e) => { e.preventDefault();
+    await j('/api/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.fromEntries(new FormData(e.target))) });
+    alert('AI salvata ✓'); };
+  $('b-nc-test').onclick = async () => { $('nc-msg').textContent = 'test…';
+    const r = await j('/api/settings/test-nextcloud', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({}) });
+    $('nc-msg').textContent = r.ok ? `OK: ${r.calendars} calendari, ${r.upserted} eventi` : (r.reason || r.error); };
+  $('b-nc-sync').onclick = async () => { const r = await j('/api/nextcloud/sync', { method: 'POST' });
+    $('nc-msg').textContent = r.ok ? `Sync OK: ${r.upserted || 0}` : (r.reason || r.error); };
+  $('b-wall-regen').onclick = async () => { const r = await j('/api/settings/wall-regen', { method: 'POST' }); if (r.ok) loadSettings(); };
+  $('b-wall-open').onclick = async () => { const r = await j('/api/settings'); if (r.ok) open('/wall.html?token=' + r.settings.wall_token, '_blank'); };
+  $('b-light').onclick = async () => { document.body.classList.add('light'); await j('/api/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ theme: 'light' }) }); };
+  $('b-dark').onclick = async () => { document.body.classList.remove('light'); await j('/api/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ theme: 'dark' }) }); };
+  $('b-export').onclick = async () => {
+    const all = { events: (await j('/api/events')).events, chores: (await j('/api/chores')).chores, shopping: (await j('/api/shopping')).items, budget: (await j('/api/budget')).rows, members: MEMBERS };
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(all, null, 2)], { type: 'application/json' }));
+    a.download = 'famiglia-os-export.json'; a.click(); };
+  $('f-member').onsubmit = async (e) => { e.preventDefault();
+    const r = await j('/api/members', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.fromEntries(new FormData(e.target))) });
+    if (r.ok) { $('invite-box').textContent = r.invite_token ? `Link invito: ${location.origin}/?invite=${r.invite_token} (l'invitato imposta la sua password)` : 'Membro aggiunto ✓'; e.target.reset(); load(); } else alert(r.error); };
+  $('f-pw').onsubmit = async (e) => { e.preventDefault();
+    if (!ME) return alert('Nessun login attivo');
+    await j('/api/members/' + ME.id + '/password', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: new FormData(e.target).get('password') }) });
+    e.target.reset(); alert('Accessi aggiornati ✓'); };
+  async function boot() { try { await load(); await loadSettings(); } catch (e) { if (e.message !== 'login') console.error(e); } }
+  boot();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
 </script>
 </body>

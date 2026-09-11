@@ -36,6 +36,12 @@ export function initDb(p) {
   col('members', 'emergency', 'TEXT DEFAULT ""');
   col('members', 'color', 'TEXT DEFAULT "#7dd3fc"');
   col('budget', 'recurring', 'TEXT DEFAULT ""');
+  col('members', 'password_hash', 'TEXT DEFAULT ""');
+  col('members', 'invite_token', 'TEXT DEFAULT ""');
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY, member_id INTEGER, expiry TEXT);
+    CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT);
+  `);
   db.exec(`
     CREATE TABLE IF NOT EXISTS templates(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, items TEXT);
     CREATE TABLE IF NOT EXISTS timetable(member TEXT, day TEXT, slot TEXT, label TEXT, PRIMARY KEY(member, day, slot));

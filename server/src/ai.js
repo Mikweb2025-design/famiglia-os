@@ -23,7 +23,9 @@ export function smartTips(db) {
 export async function aiChat(db, message) {
   const m = message.toLowerCase();
   const today = new Date().toISOString().slice(0, 10);
-  const host = process.env.OLLAMA_HOST, model = process.env.AI_MODEL || 'qwen2.5:7b';
+  const gs = (k) => { try { return db.prepare('SELECT value v FROM settings WHERE key = ?').get(k)?.v; } catch { return undefined; } };
+  const host = gs('ollama_host') || process.env.OLLAMA_HOST;
+  const model = gs('ai_model') || process.env.AI_MODEL || 'qwen2.5:7b';
   if (host) {
     try {
       const ctx = `Oggi: ${today}. Eventi: ${JSON.stringify(db.prepare('SELECT title, start FROM events ORDER BY start LIMIT 10').all())}. Spesa: ${JSON.stringify(db.prepare('SELECT item FROM shopping WHERE done=0').all())}.`;
