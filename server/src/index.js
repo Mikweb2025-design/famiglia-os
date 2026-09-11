@@ -39,7 +39,7 @@ const ping = (type = 'refresh') => { try { wss?.clients?.forEach(c => c.readySta
 const mut = (fn) => (req, res) => { const out = fn(req, res); ping(); return out; };
 
 // ---------- health / today ----------
-app.get('/api/health', (req, res) => res.json({ ok: true, version: '0.5.0-uipremium', ...getCounts(db), now: new Date().toISOString() }));
+app.get('/api/health', (req, res) => res.json({ ok: true, version: '0.6.0-openfamily-identical', ...getCounts(db), now: new Date().toISOString() }));
 
 app.get('/api/today', (req, res) => {
   const today = new Date().toISOString().slice(0, 10);
@@ -137,8 +137,9 @@ app.get('/api/settings', guardSettings, (req, res) => {
   ok(res, { settings: out });
 });
 app.post('/api/settings', guardSettings, (req, res) => {
-  const allow = ['nextcloud_url', 'nextcloud_user', 'nextcloud_password', 'ollama_host', 'ai_model', 'ai_base_url', 'ai_api_key', 'theme'];
+  const allow = ['nextcloud_url', 'nextcloud_user', 'nextcloud_password', 'ollama_host', 'ai_model', 'ai_base_url', 'ai_api_key', 'theme', 'ha_url', 'ha_token', 'mealie_url', 'mealie_key', 'tandoor_url', 'tandoor_key'];
   for (const k of allow) if (req.body[k] !== undefined && req.body[k] !== '') setSetting(k, req.body[k]);
+  for (const k of Object.keys(req.body)) if (k.startsWith('mod_')) setSetting(k, req.body[k] ? '1' : '0');
   ping();
   ok(res, {});
 });
@@ -342,6 +343,92 @@ app.post('/api/pantry', (req, res) => {
   ok(res, { id: r.lastInsertRowid });
 });
 app.get('/api/messages', (req, res) => ok(res, { rows: all('SELECT * FROM messages ORDER BY id DESC LIMIT 30') }));
+// ---------- bacheca posts con "letto" per membro (come OpenFamily Posts) ----------
+app.get('/api/posts', (req, res) => {
+  const who = req.query.who || '';
+  const posts = all('SELECT * FROM posts ORDER BY id DESC LIMIT 50');
+  const reads = all('SELECT post_id FROM reads WHERE member = ?', [who]).map(r => r.post_id);
+  ok(res, { posts: posts.map(p => ({ ...p, read: reads.includes(p.id) })) });
+});
+app.post('/api/posts', (req, res) => {
+  const { author = 'Famiglia', text, link = '' } = req.body;
+  const r = db.prepare('INSERT INTO posts(author, text, link) VALUES (?,?,?)').run(author, text, link);
+  ok(res, { id: r.lastInsertRowid });
+});
+app.post('/api/posts/:id/read', (req, res) => {
+  const { member } = req.body;
+  db.prepare('INSERT OR IGNORE INTO reads(post_id, member) VALUES (?,?)').run(req.params.id, member);
+  ok(res, {});
+});
+// ---------- moduli on/off (come OpenFamily isModuleEnabled) ----------
+const MODULES = ['rewards', 'planning', 'recipes', 'meals', 'budget', 'integrations', 'kiosk', 'ai'];
+app.get('/api/modules', (req, res) => {
+  const out = {};
+  MODULES.forEach(m => out[m] = getSetting('mod_' + m, '1') !== '0');
+  ok(res, { modules: out });
+});
+// ---------- integrazioni 1-click (come OpenFamily: Mealie/Tandoor/HA/Grocy/Nextcloud) ----------
+app.get('/api/integrations', guardSettings, (req, res) => ok(res, {
+  integrations: [
+    { id: 'nextcloud', name: 'Nextcloud', what: 'Calendario CalDAV', on: !!getSetting('nextcloud_url') },
+    { id: 'ha', name: 'Home Assistant', what: 'Lista spesa', on: !!getSetting('ha_url') },
+    { id: 'mealie', name: 'Mealie', what: 'Ricette', on: !!getSetting('mealie_url') },
+    { id: 'tandoor', name: 'Tandoor', what: 'Ricette', on: !!getSetting('tandoor_url') },
+    { id: 'ollama', name: 'Ollama AI', what: 'Concierge', on: !!getSetting('ollama_host') },
+  ],
+}));
+app.post('/api/integrations/mealie', guardSettings, async (req, res) => {
+  const { url, key } = req.body;
+  if (url) setSetting('mealie_url', url);
+  if (key) setSetting('mealie_key', key);
+  if (!url || !key) return ok(res, { saved: true });
+  try {
+    const r = await fetch(url.replace(/\/$/, '') + '/api/recipes?perPage=-1', { headers: { Authorization: `Bearer ${key}` } });
+    const d = await r.json();
+    let n = 0;
+    for (const it of (d.items || d || [])) {
+      const det = await fetch(url.replace(/\/$/, '') + `/api/recipes/${it.slug || it.id}`, { headers: { Authorization: `Bearer ${key}` } }).then(x => x.json()).catch(() => null);
+      if (!det) continue;
+      const ings = (det.recipeIngredient || []).map(i => i.note || i.food?.name || '').filter(Boolean).join(', ');
+      db.prepare('INSERT INTO recipes(title, ingredients, steps) VALUES (?,?,?)').run(det.name || 'Ricetta', ings, (det.recipeInstructions || []).map(s => s.text || '').join('\n'));
+      n++;
+    }
+    ping(); ok(res, { imported: n });
+  } catch (e) { res.status(500).json({ ok: false, error: String(e.message || e) }); }
+});
+app.post('/api/integrations/tandoor', guardSettings, async (req, res) => {
+  const { url, key } = req.body;
+  if (url) setSetting('tandoor_url', url);
+  if (key) setSetting('tandoor_key', key);
+  if (!url || !key) return ok(res, { saved: true });
+  try {
+    const r = await fetch(url.replace(/\/$/, '') + '/api/recipe/', { headers: { Authorization: `Bearer ${key}` } });
+    const d = await r.json();
+    let n = 0;
+    for (const it of (d.results || [])) {
+      const ings = (it.ingredients || []).map(i => `${i.amount || ''} ${i.food?.name || ''}`.trim()).filter(Boolean).join(', ');
+      db.prepare('INSERT INTO recipes(title, ingredients, steps) VALUES (?,?,?)').run(it.name || 'Ricetta', ings, it.description || '');
+      n++;
+    }
+    ping(); ok(res, { imported: n });
+  } catch (e) { res.status(500).json({ ok: false, error: String(e.message || e) }); }
+});
+app.post('/api/integrations/ha', guardSettings, async (req, res) => {
+  const { url, token } = req.body;
+  if (url) setSetting('ha_url', url);
+  if (token) setSetting('ha_token', token);
+  if (!url || !token) return ok(res, { saved: true });
+  try { // spinge la spesa aperta verso un todo HA
+    const items = all('SELECT item FROM shopping WHERE done = 0');
+    for (const it of items) {
+      await fetch(url.replace(/\/$/, '') + '/api/services/todo/add_item', {
+        method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ entity_id: req.body.entity_id || 'todo.shopping_list', item: it.item }),
+      });
+    }
+    ok(res, { pushed: items.length });
+  } catch (e) { res.status(500).json({ ok: false, error: String(e.message || e) }); }
+});
 app.post('/api/messages', (req, res) => {
   const { author = 'Famiglia', text } = req.body;
   const r = db.prepare('INSERT INTO messages(author, text) VALUES (?,?)').run(author, text);

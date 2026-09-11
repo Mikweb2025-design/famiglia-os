@@ -41,6 +41,8 @@ export function initDb(p) {
   db.exec(`
     CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY, member_id INTEGER, expiry TEXT);
     CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT);
+    CREATE TABLE IF NOT EXISTS posts(id INTEGER PRIMARY KEY AUTOINCREMENT, author TEXT, text TEXT, link TEXT DEFAULT '', created_at TEXT DEFAULT (datetime('now','localtime')));
+    CREATE TABLE IF NOT EXISTS reads(post_id INTEGER, member TEXT, PRIMARY KEY(post_id, member));
   `);
   db.exec(`
     CREATE TABLE IF NOT EXISTS templates(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, items TEXT);

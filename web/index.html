@@ -124,15 +124,19 @@
 <aside>
   <div class="brand"><div class="logo">🏡</div><div><b>FamigliaOS</b><small>la casa organizzata</small></div></div>
   <button class="nav on" data-p="dash" style="--c:#dbeafe"> <span class="ico">📊</span><span>Dashboard</span></button>
-  <button class="nav" data-p="cal" style="--c:#fee2e2"> <span class="ico">📅</span><span>Calendario</span></button>
-  <button class="nav" data-p="plan" style="--c:#ede9fe"> <span class="ico">🗓️</span><span>Planning</span></button>
-  <button class="nav" data-p="task" style="--c:#dcfce7"> <span class="ico">✅</span><span>Attività</span></button>
+  <button class="nav" data-p="posts" style="--c:#fae8ff"> <span class="ico">📌</span><span>Bacheca</span></button>
   <button class="nav" data-p="shop" style="--c:#fef3c7"> <span class="ico">🛒</span><span>Spesa</span></button>
-  <button class="nav" data-p="food" style="--c:#ffe4e6"> <span class="ico">🍝</span><span>Pasti</span></button>
-  <button class="nav" data-p="money" style="--c:#d1fae5"> <span class="ico">💰</span><span>Budget</span></button>
+  <button class="nav" data-p="task" style="--c:#dcfce7"> <span class="ico">✅</span><span>Attività</span></button>
+  <button class="nav" data-p="rew" data-mod="rewards" style="--c:#fef9c3"> <span class="ico">🎁</span><span>Premi</span></button>
+  <button class="nav" data-p="cal" style="--c:#fee2e2"> <span class="ico">📅</span><span>Calendario</span></button>
+  <button class="nav" data-p="plan" data-mod="planning" style="--c:#ede9fe"> <span class="ico">🗓️</span><span>Planning</span></button>
+  <button class="nav" data-p="rec" data-mod="recipes" style="--c:#ffedd5"> <span class="ico">🍳</span><span>Ricette</span></button>
+  <button class="nav" data-p="food" data-mod="meals" style="--c:#ffe4e6"> <span class="ico">🍝</span><span>Pasti</span></button>
+  <button class="nav" data-p="money" data-mod="budget" style="--c:#d1fae5"> <span class="ico">💰</span><span>Budget</span></button>
   <button class="nav" data-p="fam" style="--c:#e0f2fe"> <span class="ico">👨‍👩‍👧</span><span>Famiglia</span></button>
-  <button class="nav" data-p="wall" style="--c:#e2e8f0"> <span class="ico">📺</span><span>Wallboard</span></button>
-  <button class="nav" data-p="ai" style="--c:#fae8ff"> <span class="ico">✨</span><span>AI</span></button>
+  <button class="nav" data-p="int" data-mod="integrations" style="--c:#f1f5f9"> <span class="ico">🔌</span><span>Integrazioni</span></button>
+  <button class="nav" data-p="wall" data-mod="kiosk" style="--c:#e2e8f0"> <span class="ico">📺</span><span>Kiosk</span></button>
+  <button class="nav" data-p="ai" data-mod="ai" style="--c:#ede9fe"> <span class="ico">✨</span><span>AI</span></button>
   <button class="nav" data-p="set" style="--c:#f1f5f9"> <span class="ico">⚙️</span><span>Impostazioni</span></button>
   <div class="foot"><span id="wsdot"></span><span id="conn">connessione…</span></div>
 </aside>
@@ -176,13 +180,21 @@
     <form class="row" id="f-tt"><input name="member" placeholder="Membro" required style="max-width:100px"><input name="day" placeholder="lun" required style="max-width:60px"><input name="slot" placeholder="mattina" style="max-width:90px"><input name="label" placeholder="Cosa?" required><button class="inline">Salva</button></form>
   </div></section>
 
+  <section class="page" id="p-posts"><div class="grid">
+    <div class="card"><h3><span class="tag" style="--c:#fae8ff">📌</span>Bacheca di casa <span class="pill" id="posts-unread"></span></h3><ul id="posts"></ul>
+      <form class="row" id="f-post"><input name="text" placeholder="Scrivi qualcosa per tutti… (testo, foto o link)" required><input name="link" placeholder="link https://…" style="max-width:150px"><button class="inline">Pubblica</button></form></div>
+  </div></section>
+
   <section class="page" id="p-task"><div class="grid">
     <div class="card"><h3><span class="tag" style="--c:#dcfce7">✅</span>Attività e faccende</h3><ul id="chores"></ul>
       <form class="row" id="f-chore"><input name="title" id="chore-title" placeholder="Nuova attività… (o dettala a voce 🎙️)" required><input name="member" placeholder="Chi?" style="max-width:80px"><select name="priority"><option value="1">🔴 alta</option><option value="2" selected>🟡 media</option><option value="3">🟢 bassa</option></select><input name="due" type="date"><button type="button" class="voice" data-target="chore-title" title="Dettatura vocale">🎙️</button><button class="inline">+</button></form></div>
-    <div class="card"><h3><span class="tag" style="--c:#fef3c7">🎁</span>Premi e ricompense</h3><ul id="rewards"></ul>
-      <form class="row" id="f-reward"><input name="title" placeholder="Nuovo premio…" required><input name="cost" type="number" placeholder="punti" style="max-width:80px"><button class="inline">+</button></form></div>
     <div class="card"><h3><span class="tag" style="--c:#e0f2fe">🎒</span>Scuola <span class="pill">circolari via foto in AI ✨</span></h3><ul id="school"></ul>
       <form class="row" id="f-school"><input name="member" placeholder="Figlio" required><input name="subject" placeholder="Materia / info" required><button class="inline">+</button></form></div>
+  </div></section>
+
+  <section class="page" id="p-rew"><div class="grid">
+    <div class="card"><h3><span class="tag" style="--c:#fef9c3">🎁</span>Premi e ricompense <span class="pill">i punti delle faccende si spendono qui</span></h3><ul id="rewards"></ul>
+      <form class="row" id="f-reward"><input name="title" placeholder="Nuovo premio… (es. serata cinema)" required><input name="cost" type="number" placeholder="punti" style="max-width:80px"><button class="inline">+</button></form></div>
   </div></section>
 
   <section class="page" id="p-shop"><div class="grid">
@@ -192,14 +204,18 @@
       <form class="row" id="f-tpl"><input name="name" placeholder="Es. Spesa settimanale" required><input name="items" placeholder="Latte|Freschi,Pane|Forno" required><button class="inline">Salva modello</button></form></div>
   </div></section>
 
-  <section class="page" id="p-food"><div class="grid">
-    <div class="card"><h3><span class="tag" style="--c:#ffe4e6">🍝</span>Menu della settimana</h3><ul id="meals"></ul>
-      <form class="row" id="f-meal"><input name="day" type="date" required><input name="slot" placeholder="cena" style="max-width:70px"><input name="title" placeholder="Cosa si mangia?" required><button class="inline">OK</button></form></div>
+  <section class="page" id="p-rec"><div class="grid">
     <div class="card"><h3><span class="tag" style="--c:#ffedd5">🍳</span>Ricettario di famiglia</h3><ul id="recipes"></ul>
       <form class="row" id="f-recipe"><input name="title" placeholder="Nuova ricetta…" required><button class="inline">+</button></form>
-      <p style="font-size:12.5px;color:var(--mut)">💡 Fotografa una ricetta e inviala all'AI: la trascrive e la salva qui.</p></div>
+      <p style="font-size:12.5px;color:var(--mut)">💡 Importa tutto da Mealie/Tandoor in un click da Integrazioni, o fotografa una ricetta e inviala all'AI.</p></div>
     <div class="card"><h3><span class="tag" style="--c:#fef9c3">🥫</span>Dispensa e scadenze</h3><ul id="pantry"></ul>
       <form class="row" id="f-pantry"><input name="item" placeholder="Prodotto…" required><input name="expiry" type="date"><button class="inline">+</button></form></div>
+  </div></section>
+
+  <section class="page" id="p-food"><div class="grid">
+    <div class="card"><h3><span class="tag" style="--c:#ffe4e6">🍝</span>Menu della settimana</h3><ul id="meals"></ul>
+      <form class="row" id="f-meal"><input name="day" type="date" required><input name="slot" placeholder="cena" style="max-width:70px"><input name="title" placeholder="Cosa si mangia?" required><button class="inline">OK</button></form>
+      <div style="margin-top:8px"><button class="inline ghost" onclick="window.print()">🖨️ Stampa / PDF del menu</button></div></div>
   </div></section>
 
   <section class="page" id="p-money"><div class="grid">
@@ -211,10 +227,9 @@
       <form class="row" id="f-bday"><input name="name" placeholder="Nome" required><input name="date" type="date" required><button class="inline">+</button></form></div>
   </div></section>
 
-  <section class="page" id="p-fam"><div class="grid" id="fam-grid"></div>
-    <div class="card"><h3><span class="tag" style="--c:#e0f2fe">💬</span>Bacheca famiglia</h3><ul id="msgs"></ul>
-      <form class="row" id="f-msg"><input name="text" placeholder="Messaggio per tutti…" required><button class="inline">Invia</button></form></div>
-  </section>
+  <section class="page" id="p-fam"><div class="grid" id="fam-grid"></div></section>
+
+  <section class="page" id="p-int"><div class="grid" id="int-grid"></div></section>
 
   <section class="page" id="p-wall"><div class="grid">
     <div class="card"><h3><span class="tag" style="--c:#e2e8f0">📺</span>Wallboard cucina</h3>
@@ -243,6 +258,8 @@
       <div style="margin-top:8px;display:flex;gap:6px"><button class="inline ghost" id="b-wall-open">Apri</button><button class="inline ghost" id="b-wall-regen">🎲 Nuovo token</button></div></div>
     <div class="card"><h3><span class="tag">🤖</span>Intelligenza di casa</h3>
       <form class="row" id="f-ai"><input name="ollama_host" id="ai-host" placeholder="http://server:11434"><input name="ai_model" id="ai-model" placeholder="qwen2.5:7b"><input name="ai_base_url" id="ai-base" placeholder="URL fallback cloud"><input name="ai_api_key" type="password" placeholder="Chiave fallback"><button class="inline">Salva</button></form></div>
+    <div class="card"><h3><span class="tag">🧩</span>Moduli attivi</h3>
+      <div id="mod-box" style="display:flex;flex-direction:column;gap:6px;font-size:14px"></div></div>
     <div class="card"><h3><span class="tag">🎨</span>Aspetto e sistema</h3>
       <div style="display:flex;gap:6px;margin-bottom:8px"><button class="inline ghost" id="b-light">☀️ Chiaro</button><button class="inline ghost" id="b-dark">🌙 Scuro</button></div>
       <div id="sys-box" style="font-size:13px;color:var(--mut)"></div>
@@ -272,7 +289,22 @@
     if (r.status === 401 && !u.includes('/api/auth/')) { showLogin(); throw new Error('login'); }
     return r.json();
   };
-  const NAMES = { dash:'Dashboard', cal:'Calendario', plan:'Planning', task:'Attività', shop:'Spesa', food:'Pasti e ricette', money:'Budget', fam:'Famiglia', wall:'Wallboard', ai:'Assistente AI', set:'Impostazioni' };
+  const NAMES = { dash:'Dashboard', posts:'Bacheca', cal:'Calendario', plan:'Planning settimanale', task:'Attività', rew:'Premi', shop:'Lista della spesa', rec:'Ricette', food:'Pianificazione pasti', money:'Budget', fam:'Famiglia', int:'Integrazioni', wall:'Kiosk', ai:'Assistente AI', set:'Impostazioni' };
+  const MODLABEL = { rewards:'🎁 Premi', planning:'🗓️ Planning', recipes:'🍳 Ricette', meals:'🍝 Pasti', budget:'💰 Budget', integrations:'🔌 Integrazioni', kiosk:'📺 Kiosk', ai:'✨ AI' };
+  let MODULES = {};
+  async function applyModules() {
+    try { MODULES = (await j('/api/modules')).modules; } catch { MODULES = {}; }
+    document.querySelectorAll('aside button.nav[data-mod]').forEach(b => {
+      b.style.display = MODULES[b.dataset.mod] === false ? 'none' : 'flex';
+    });
+    const box = $('mod-box');
+    if (box) box.innerHTML = Object.keys(MODLABEL).map(k =>
+      `<label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" data-mod="${k}" ${MODULES[k] === false ? '' : 'checked'} style="width:18px;height:18px"> ${MODLABEL[k]}</label>`).join('');
+    box?.querySelectorAll('input').forEach(c => c.onchange = async () => {
+      await j('/api/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ['mod_' + c.dataset.mod]: c.checked }) });
+      applyModules();
+    });
+  }
   document.querySelectorAll('aside button.nav').forEach(b => b.onclick = () => {
     document.querySelectorAll('aside button.nav').forEach(x => x.classList.remove('on')); b.classList.add('on');
     document.querySelectorAll('.page').forEach(p => p.classList.remove('on')); $('p-' + b.dataset.p).classList.add('on');
@@ -370,7 +402,7 @@
     const tonight = meals.find(m => m.day === t.date && m.slot === 'cena');
     $('d-food').innerHTML = `<li class="item">🍝<span class="grow">Stasera: <b>${tonight ? tonight.title : 'ancora da decidere'}</b></span></li>` + t.shopping.slice(0, 4).map(s => `<li class="item">🛒<span class="grow">${s.item}</span></li>`).join('');
     $('chores').innerHTML = (await j('/api/chores')).chores.filter(c => !c.done).map(c => `<li class="item pri${c.priority || 2}"><span class="grow">${c.title} <small>· ${c.member} · +${c.points}pt${c.due ? ' · ⏰ ' + c.due : ''}</small></span> <button class="inline" onclick="doneChore(${c.id})">Fatto ✓</button></li>`).join('') || '<li class="item">Tutto fatto ✨</li>';
-    $('rewards').innerHTML = (await j('/api/rewards')).rewards.map(r => `<li class="item">🎁<span class="grow">${r.title} <small>· ${r.cost}pt${r.claimed_by ? ' · 🎉 ' + r.claimed_by : ''}</small></span></li>`).join('');
+    $('rewards').innerHTML = (await j('/api/rewards')).rewards.map(r => `<li class="item">🎁<span class="grow">${r.title} <small>· ${r.cost}pt${r.claimed_by ? ' · 🎉 ' + r.claimed_by : ''}</small></span>${r.claimed_by ? '' : `<button class="inline ghost" onclick="claimRew(${r.id})">Riscuoti</button>`}</li>`).join('');
     $('school').innerHTML = (await j('/api/school')).rows.map(s => `<li class="item">🎒<span class="grow"><b>${s.member}</b> — ${s.subject} <small>${s.info || ''}</small></span></li>`).join('') || '<li class="item">—</li>';
     const sh = await j('/api/shopping');
     $('shop-total').textContent = 'totale ' + sh.total_aperto + '€';
@@ -397,7 +429,22 @@
     $('fam-grid').innerHTML = MEMBERS.map(m => `<div class="card"><h3><span class="tag" style="background:${m.color || '#dbeafe'}">👤</span>${m.name} · ${m.role} · ${m.points}pt</h3>
       <div style="font-size:13px;color:var(--mut)">🩺 ${m.health || '—'} · ⚠️ allergie: ${m.allergies || '—'} · 🆘 ${m.emergency || '—'}</div>
       <form class="row" onsubmit="saveMember(event,${m.id})"><input name="health" placeholder="Salute" value="${m.health || ''}"><input name="allergies" placeholder="Allergie" value="${m.allergies || ''}"><input name="emergency" placeholder="Emergenza" value="${m.emergency || ''}"><button class="inline ghost">💾</button></form></div>`).join('');
-    $('msgs').innerHTML = (await j('/api/messages')).rows.map(m => `<li class="item"><b>${m.author}:</b><span class="grow">${m.text}</span></li>`).join('');
+    const who = ME?.name || localStorage.getItem('famos_who') || '';
+    const pd = await j('/api/posts?who=' + encodeURIComponent(who));
+    $('posts-unread').textContent = pd.posts.filter(p => !p.read).length + ' da leggere';
+    $('posts').innerHTML = pd.posts.map(p => `<li class="item" style="${p.read ? 'opacity:.6' : 'border:1.5px solid var(--acc)'}"><span class="grow"><b>${p.author}</b> · <small>${(p.created_at || '').slice(0, 16).replace('T', ' ')}</small><br>${p.text}${p.link ? `<br><a href="${p.link}" target="_blank" style="color:var(--acc)">🔗 apri link</a>` : ''}</span>${p.read ? '<span class="pill ok">letto ✓</span>' : `<button class="inline ghost" onclick="readPost(${p.id})">Segna letto</button>`}</li>`).join('') || '<li class="item">Nessun messaggio — scrivi il primo! 👋</li>';
+    // integrazioni 1-click
+    try {
+      const id = await j('/api/integrations');
+      const forms = {
+        nextcloud: `<form class="row" onsubmit="saveInt(event,'nextcloud')"><input name="x" placeholder="già in Impostazioni → Nextcloud" disabled><button class="inline ghost" type="button" onclick="goSet()">Vai</button></form>`,
+        ha: `<form class="row" onsubmit="saveInt(event,'ha')"><input name="url" placeholder="http://homeassistant:8123"><input name="token" placeholder="long-lived token"><input name="entity_id" placeholder="todo.shopping_list"><button class="inline">Collega + spingi spesa</button></form>`,
+        mealie: `<form class="row" onsubmit="saveInt(event,'mealie')"><input name="url" placeholder="http://server:9000"><input name="key" placeholder="API key"><button class="inline">Importa ricette</button></form>`,
+        tandoor: `<form class="row" onsubmit="saveInt(event,'tandoor')"><input name="url" placeholder="http://server:8080"><input name="key" placeholder="API key"><button class="inline">Importa ricette</button></form>`,
+        ollama: `<div style="font-size:13px;color:var(--mut)">Si configura in Impostazioni → Intelligenza di casa.</div>`,
+      };
+      $('int-grid').innerHTML = id.integrations.map(x => `<div class="card"><h3><span class="tag">${x.on ? '✅' : '🔌'}</span>${x.name} <span class="pill ${x.on ? 'ok' : ''}">${x.on ? 'collegato' : x.what}</span></h3>${forms[x.id] || ''}<div class="int-msg" style="font-size:13px;color:var(--mut);margin-top:6px"></div></div>`).join('');
+    } catch { /* solo genitori vedono le integrazioni */ }
     const tt = (await j('/api/timetable')).rows;
     const days = ['lun', 'mar', 'mer', 'gio', 'ven', 'sab', 'dom'];
     $('tt').innerHTML = '<div></div>' + days.map(d => `<div class="h">${d}</div>`).join('') +
@@ -410,13 +457,31 @@
   window.togShop = async (id) => { await j('/api/shopping/' + id + '/toggle', { method: 'POST' }); };
   window.toShop = async (id) => { await j('/api/meals/to-shopping', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ recipe_id: id }) }); };
   window.applyTpl = async (id) => { await j('/api/templates/' + id + '/apply', { method: 'POST' }); };
+  window.readPost = async (id) => {
+    const who = ME?.name || localStorage.getItem('famos_who') || prompt('Il tuo nome:');
+    if (!who) return;
+    localStorage.setItem('famos_who', who);
+    await j('/api/posts/' + id + '/read', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ member: who }) });
+  };
+  window.claimRew = async (id) => {
+    const who = ME?.name || prompt('Chi riscuote?');
+    if (!who) return;
+    await j('/api/rewards/' + id + '/claim', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ member: who }) });
+  };
+  window.saveInt = async (e, kind) => { e.preventDefault();
+    const fd = Object.fromEntries(new FormData(e.target));
+    const box = e.target.closest('.card').querySelector('.int-msg'); box.textContent = 'collego…';
+    const r = await j('/api/integrations/' + kind, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(fd) });
+    box.textContent = r.ok ? ('✓ ' + (r.imported !== undefined ? r.imported + ' ricette importate' : r.pushed !== undefined ? r.pushed + ' voci spinte' : 'salvato')) : ('✗ ' + r.error);
+  };
+  window.goSet = () => { document.querySelector('aside button.nav[data-p="set"]').click(); };
   window.saveMember = async (e, id) => { e.preventDefault();
     await j('/api/members/' + id, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.fromEntries(new FormData(e.target))) }); };
   const post = (id, url, extra = {}) => $(id).onsubmit = async (e) => { e.preventDefault();
     await j(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...Object.fromEntries(new FormData(e.target)), ...extra }) });
     e.target.reset(); };
   post('f-chore', '/api/chores'); post('f-reward', '/api/rewards'); post('f-school', '/api/school');
-  post('f-msg', '/api/messages', { author: 'Famiglia' }); post('f-shop', '/api/shopping'); post('f-recipe', '/api/recipes');
+  post('f-post', '/api/posts', { author: 'Famiglia' }); post('f-shop', '/api/shopping'); post('f-recipe', '/api/recipes');
   post('f-meal', '/api/meals'); post('f-pantry', '/api/pantry'); post('f-budget', '/api/budget'); post('f-bday', '/api/birthdays');
   post('f-tpl', '/api/templates'); post('f-limit', '/api/limits'); post('f-tt', '/api/timetable'); post('f-event', '/api/events');
   $('b-sync').onclick = async () => { $('syncmsg').textContent = 'sincronizzo…';
@@ -495,7 +560,7 @@
     if (!ME) return alert('Nessun login attivo');
     await j('/api/members/' + ME.id + '/password', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: new FormData(e.target).get('password') }) });
     e.target.reset(); alert('Accessi aggiornati ✓'); };
-  async function boot() { try { await load(); await loadSettings(); } catch (e) { if (e.message !== 'login') console.error(e); } }
+  async function boot() { try { await applyModules(); await load(); await loadSettings(); } catch (e) { if (e.message !== 'login') console.error(e); } }
   boot();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
 </script>
