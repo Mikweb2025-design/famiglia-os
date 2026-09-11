@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="it">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wallboard 📺 — FamigliaOS</title>
+<style>
+  body { margin:0; background:#000; color:#fff; font-family: ui-rounded, system-ui, sans-serif; }
+  #app { display:grid; grid-template-columns: 1.5fr 1fr; gap:24px; padding:4vmin; height:100vh; box-sizing:border-box; }
+  .pane { background:#111; border-radius:24px; padding:4vmin; overflow:hidden; }
+  h1 { font-size:7vmin; margin:0; } h2 { font-size:3vmin; opacity:.7; text-transform:uppercase; letter-spacing:2px; }
+  li { font-size:3.4vmin; margin:1.4vmin 0; list-style:none; } ul { padding:0; }
+  #clock { font-size:11vmin; font-weight:800; font-variant-numeric: tabular-nums; }
+  .page { animation: fade 1s ease both; } @keyframes fade { from { opacity:0 } to { opacity:1 } }
+</style>
+</head>
+<body><div id="app">
+  <div class="pane page"><div id="clock">--:--</div><h2 id="date"></h2><h2>📅 Prossimi impegni</h2><ul id="ev"></ul></div>
+  <div class="pane page"><h2>🛒 Spesa · ✨ Smart</h2><ul id="side"></ul></div>
+</div>
+<script>
+  const token = new URLSearchParams(location.search).get('token') || 'demo';
+  const tick = () => { const d = new Date();
+    document.getElementById('clock').textContent = d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});
+    document.getElementById('date').textContent = d.toLocaleDateString('it-IT',{weekday:'long', day:'numeric', month:'long'}); };
+  tick(); setInterval(tick, 10000);
+  async function load() {
+    const r = await fetch('/api/wall?token=' + encodeURIComponent(token)).then(r=>r.json()).catch(()=>null);
+    if (!r || !r.ok) { document.getElementById('ev').innerHTML = '<li>Token wallboard non valido 🔒</li>'; return; }
+    document.getElementById('ev').innerHTML = r.events.map(e=>`<li>🕘 ${(e.start||'').slice(5,16).replace('T',' ')} — <b>${e.title}</b></li>`).join('') || '<li>Niente in agenda 🎉</li>';
+    document.getElementById('side').innerHTML =
+      r.shopping.map(s=>`<li>🛒 ${s.item}</li>`).join('') + r.tips.map(t=>`<li>${t.icon} ${t.text}</li>`).join('');
+  }
+  load(); setInterval(load, 5*60*1000);
+  if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(()=>{});
+</script>
+</body>
+</html>

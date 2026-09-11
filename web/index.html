@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>FamigliaOS 🏡</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0e1420">
+<style>
+  :root { --bg:#0e1420; --card:rgba(255,255,255,.08); --txt:#f2f5fa; --acc:#7dd3fc; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:ui-rounded,system-ui,sans-serif; color:var(--txt);
+    background:radial-gradient(1200px 800px at 80% -10%,#1e3a5f 0%,transparent 60%),radial-gradient(900px 700px at -10% 110%,#3b1d5e 0%,transparent 55%),var(--bg);
+    min-height:100vh; }
+  header { position:sticky; top:0; z-index:10; backdrop-filter:blur(18px) saturate(1.4); background:rgba(14,20,32,.6);
+    border-bottom:1px solid rgba(255,255,255,.12); padding:12px 16px; display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  header h1 { font-size:19px; margin:0; }
+  nav { display:flex; gap:6px; flex-wrap:wrap; }
+  nav button { border:1px solid rgba(255,255,255,.15); background:var(--card); color:var(--txt); border-radius:999px; padding:8px 12px; font-size:13px; cursor:pointer; }
+  nav button.on { background:var(--acc); color:#06283a; font-weight:700; }
+  main { padding:16px; max-width:1100px; margin:0 auto; display:grid; gap:14px; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); }
+  .card { background:var(--card); border:1px solid rgba(255,255,255,.12); border-radius:20px; padding:16px;
+    backdrop-filter:blur(18px) saturate(1.4); box-shadow:0 12px 40px rgba(0,0,0,.35); animation:rise .6s cubic-bezier(.2,.9,.25,1.15) both; }
+  @keyframes rise { from { opacity:0; transform:translateY(16px) scale(.98);} to { opacity:1; transform:none;} }
+  .card h2 { margin:0 0 10px; font-size:13px; text-transform:uppercase; letter-spacing:1.2px; opacity:.75; }
+  ul { margin:0; padding-left:18px; } li { margin:6px 0; }
+  input,select,button.inline { border-radius:10px; border:1px solid rgba(255,255,255,.2); background:rgba(0,0,0,.3); color:var(--txt); padding:8px 10px; font-size:14px; }
+  button.inline { cursor:pointer; background:rgba(125,211,252,.2); }
+  form.row { display:flex; gap:6px; margin-top:10px; flex-wrap:wrap; } form.row input { flex:1; min-width:110px; }
+  #clock { font-variant-numeric:tabular-nums; font-size:40px; font-weight:800; }
+  .tip { background:linear-gradient(135deg,rgba(125,211,252,.18),rgba(167,139,250,.18)); border-color:rgba(125,211,252,.4); }
+  #chatlog { max-height:180px; overflow:auto; display:flex; flex-direction:column; gap:6px; margin-bottom:8px; }
+  #chatlog div { background:rgba(0,0,0,.3); border-radius:12px; padding:8px 10px; font-size:14px; }
+  section.page { display:none; } section.page.on { display:block; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🏡 FamigliaOS</h1>
+  <nav id="tabs">
+    <button data-p="oggi" class="on">Oggi</button><button data-p="casa">Casa</button><button data-p="cucina">Cucina</button>
+    <button data-p="soldi">Soldi</button><button data-p="ai">✨ AI</button><a href="/wall.html" style="align-self:center;font-size:13px;color:var(--acc)">📺 Wall</a>
+  </nav>
+</header>
+<main>
+  <section class="page on" id="p-oggi">
+    <div class="card"><h2>🕰️ Oggi</h2><div id="clock">--:--</div><div id="date"></div>
+      <form class="row" id="f-sync"><button class="inline">🔄 Sync Nextcloud</button><span id="syncmsg" style="font-size:12px;opacity:.7"></span></form></div>
+    <div class="card"><h2>📅 Da Nextcloud</h2><ul id="events"><li>…</li></ul></div>
+    <div class="card tip"><h2>✨ Consigli smart</h2><ul id="tips"><li>…</li></ul></div>
+    <div class="card"><h2>🏆 Scoreboard</h2><ul id="board"><li>…</li></ul></div>
+  </section>
+  <section class="page" id="p-casa">
+    <div class="card"><h2>🧹 Faccende</h2><ul id="chores"><li>…</li></ul>
+      <form class="row" id="f-chore"><input name="title" placeholder="Nuova faccenda…" required><input name="member" placeholder="Chi?" style="max-width:90px"><button class="inline">+</button></form></div>
+    <div class="card"><h2>🎁 Premi</h2><ul id="rewards"><li>…</li></ul>
+      <form class="row" id="f-reward"><input name="title" placeholder="Nuovo premio…" required><input name="cost" type="number" placeholder="pt" style="max-width:70px"><button class="inline">+</button></form></div>
+    <div class="card"><h2>🎒 Scuola</h2><ul id="school"><li>…</li></ul>
+      <form class="row" id="f-school"><input name="member" placeholder="Figlio" required><input name="subject" placeholder="Materia/info" required><button class="inline">+</button></form></div>
+    <div class="card"><h2>💬 Bacheca</h2><ul id="msgs"><li>…</li></ul>
+      <form class="row" id="f-msg"><input name="text" placeholder="Messaggio alla famiglia…" required><button class="inline">→</button></form></div>
+  </section>
+  <section class="page" id="p-cucina">
+    <div class="card"><h2>🛒 Spesa</h2><ul id="shop"><li>…</li></ul>
+      <form class="row" id="f-shop"><input name="item" placeholder="Aggiungi voce…" required><button class="inline">+</button></form></div>
+    <div class="card"><h2>🍳 Ricette</h2><ul id="recipes"><li>…</li></ul>
+      <form class="row" id="f-recipe"><input name="title" placeholder="Nuova ricetta…" required><button class="inline">+</button></form></div>
+    <div class="card"><h2>🍝 Pasti settimana</h2><ul id="meals"><li>…</li></ul>
+      <form class="row" id="f-meal"><input name="day" type="date" required><input name="slot" placeholder="cena" style="max-width:70px"><input name="title" placeholder="Cosa?" required><button class="inline">OK</button></form></div>
+    <div class="card"><h2>🥫 Dispensa</h2><ul id="pantry"><li>…</li></ul>
+      <form class="row" id="f-pantry"><input name="item" placeholder="Prodotto…" required><input name="expiry" type="date"><button class="inline">+</button></form></div>
+  </section>
+  <section class="page" id="p-soldi">
+    <div class="card"><h2>💰 Budget — saldo: <span id="bal">…</span>€</h2><ul id="budget"><li>…</li></ul>
+      <form class="row" id="f-budget"><input name="amount" type="number" step="0.01" placeholder="€" required style="max-width:80px"><input name="category" placeholder="Categoria"><input name="note" placeholder="Nota"><button class="inline">− Spesa</button></form></div>
+    <div class="card"><h2>🎂 Compleanni</h2><ul id="bday"><li>…</li></ul>
+      <form class="row" id="f-bday"><input name="name" placeholder="Nome" required><input name="date" type="date" required><button class="inline">+</button></form></div>
+  </section>
+  <section class="page" id="p-ai">
+    <div class="card tip"><h2>✨ Concierge AI (locale-first)</h2><div id="chatlog"></div>
+      <form class="row" id="f-chat"><input name="message" placeholder='Chiedi: "cosa cucino stasera?"' required><button class="inline">→</button></form></div>
+  </section>
+</main>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const j = async (u, o) => (await fetch(u, o)).json();
+  document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => {
+    document.querySelectorAll('#tabs button').forEach(x => x.classList.remove('on')); b.classList.add('on');
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('on')); $('p-' + b.dataset.p).classList.add('on');
+  });
+  const tick = () => { const d = new Date();
+    $('clock').textContent = d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});
+    $('date').textContent = d.toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'}); };
+  tick(); setInterval(tick, 10000);
+  async function load() {
+    const t = await j('/api/today');
+    $('events').innerHTML = t.events.map(e=>`<li><b>${e.title}</b> <small>${(e.start||'').slice(11,16)}</small></li>`).join('') || '<li>Giorno libero 🎉</li>';
+    $('tips').innerHTML = (await j('/api/ai/tips')).tips.map(x=>`<li>${x.icon} ${x.text}</li>`).join('');
+    $('board').innerHTML = (await j('/api/scoreboard')).board.map(m=>`<li><b>${m.name}</b> · ${m.points}pt <small>(${m.role})</small></li>`).join('');
+    $('chores').innerHTML = (await j('/api/chores')).chores.filter(c=>!c.done).map(c=>`<li>${c.title} <small>· ${c.member} · +${c.points}</small> <button class="inline" onclick="doneChore(${c.id})">✓</button></li>`).join('') || '<li>Tutto fatto ✨</li>';
+    $('rewards').innerHTML = (await j('/api/rewards')).rewards.map(r=>`<li>${r.title} <small>· ${r.cost}pt ${r.claimed_by?('· 🎉 '+r.claimed_by):''}</small></li>`).join('');
+    $('school').innerHTML = (await j('/api/school')).rows.map(s=>`<li><b>${s.member}</b> — ${s.subject} <small>${s.info||''}</small></li>`).join('') || '<li>—</li>';
+    $('msgs').innerHTML = (await j('/api/messages')).rows.map(m=>`<li><b>${m.author}:</b> ${m.text}</li>`).join('');
+    $('shop').innerHTML = (await j('/api/shopping')).items.filter(i=>!i.done).map(i=>`<li><span onclick="togShop(${i.id})" style="cursor:pointer">⬜ ${i.item}</span></li>`).join('') || '<li>Lista vuota</li>';
+    $('recipes').innerHTML = (await j('/api/recipes')).recipes.map(r=>`<li><b>${r.title}</b> <button class="inline" onclick="toShop(${r.id})">→ spesa</button></li>`).join('');
+    $('meals').innerHTML = (await j('/api/meals/week')).meals.slice(-8).map(m=>`<li>${m.day} <b>${m.slot}</b>: ${m.title}</li>`).join('') || '<li>—</li>';
+    $('pantry').innerHTML = (await j('/api/pantry')).rows.map(p=>`<li>${p.item} <small>scade ${p.expiry||'—'}</small></li>`).join('') || '<li>—</li>';
+    const b = await j('/api/budget'); $('bal').textContent = b.balance;
+    $('budget').innerHTML = b.rows.slice(0,8).map(x=>`<li>${x.day} <b>${x.amount}€</b> ${x.category} <small>${x.note||''}</small></li>`).join('');
+    $('bday').innerHTML = (await j('/api/birthdays')).rows.map(x=>`<li>🎂 <b>${x.name}</b> ${x.date} <small>${x.gift_idea||''}</small></li>`).join('');
+  }
+  window.doneChore = async (id) => { await j('/api/chores/'+id+'/done',{method:'POST'}); load(); };
+  window.togShop = async (id) => { await j('/api/shopping/'+id+'/toggle',{method:'POST'}); load(); };
+  window.toShop = async (id) => { await j('/api/meals/to-shopping',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({recipe_id:id})}); load(); };
+  const post = (id, url, extra={}) => $(id).onsubmit = async (e) => { e.preventDefault();
+    await j(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...Object.fromEntries(new FormData(e.target)),...extra})});
+    e.target.reset(); load(); };
+  post('f-chore','/api/chores'); post('f-reward','/api/rewards'); post('f-school','/api/school');
+  post('f-msg','/api/messages',{author:'Famiglia'}); post('f-shop','/api/shopping'); post('f-recipe','/api/recipes');
+  post('f-meal','/api/meals'); post('f-pantry','/api/pantry'); post('f-budget','/api/budget'); post('f-bday','/api/birthdays');
+  $('f-sync').onsubmit = async (e) => { e.preventDefault(); $('syncmsg').textContent = 'sincronizzo…';
+    const r = await j('/api/nextcloud/sync',{method:'POST'}); $('syncmsg').textContent = r.ok ? `OK: ${r.upserted||0} eventi` : (r.reason || r.error); load(); };
+  $('f-chat').onsubmit = async (e) => { e.preventDefault(); const m = new FormData(e.target).get('message');
+    $('chatlog').innerHTML += `<div>🧑 ${m}</div>`; e.target.reset();
+    const r = await j('/api/ai/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:m})});
+    $('chatlog').innerHTML += `<div>🏡 ${r.reply}</div>`; };
+  load();
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(()=>{});
+</script>
+</body>
+</html>

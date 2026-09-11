@@ -1,0 +1,13 @@
+{
+  "name": "famiglia-os-server",
+  "version": "0.1.0",
+  "type": "module",
+  "dependencies": {
+    "better-sqlite3": "^11.3.0",
+    "express": "^4.21.2",
+    "cors": "^2.8.5",
+    "node-cron": "^3.0.3",
+    "tsdav": "^2.3.3",
+    "node-ical": "^0.18.0"
+  }
+}
