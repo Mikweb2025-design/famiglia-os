@@ -5,183 +5,256 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>FamigliaOS 🏡 — dashboard famiglia</title>
 <link rel="manifest" href="/manifest.webmanifest">
-<meta name="theme-color" content="#0e1420">
+<meta name="theme-color" content="#f4f6fb">
 <style>
-  :root { --bg:#0d1320; --panel:#141c2e; --card:rgba(255,255,255,.07); --txt:#eef3fa; --mut:#93a1b8;
-    --acc:#38bdf8; --ok:#34d399; --warn:#fbbf24; --bad:#f87171; --side:#0a0f1b; }
+  :root {
+    --bg:#eef1f7; --panel:#ffffff; --card:#ffffff; --txt:#16233a; --mut:#68798f;
+    --line:rgba(22,35,58,.09); --field:#f1f4f9; --acc:#2563eb;
+    --ok:#16a34a; --warn:#d97706; --bad:#dc2626;
+    --sh:0 10px 30px rgba(22,35,58,.10);
+    --r:20px;
+  }
+  body.dark { --bg:#0c1220; --panel:#111a2e; --card:#141d33; --txt:#edf2fa; --mut:#8fa0b8;
+    --line:rgba(255,255,255,.10); --field:rgba(0,0,0,.35); --sh:0 14px 40px rgba(0,0,0,.4); }
   * { box-sizing:border-box; }
-  body { margin:0; font-family:ui-rounded,system-ui,-apple-system,sans-serif; color:var(--txt); background:var(--bg); display:flex; min-height:100vh; }
-  aside { width:218px; background:var(--side); border-right:1px solid rgba(255,255,255,.08); padding:16px 12px;
-    display:flex; flex-direction:column; gap:4px; position:sticky; top:0; height:100vh; }
-  aside h1 { font-size:18px; margin:4px 8px 12px; }
-  aside button { text-align:left; background:none; border:0; color:var(--mut); font-size:14.5px; padding:10px 12px;
-    border-radius:12px; cursor:pointer; display:flex; gap:10px; align-items:center; }
-  aside button.on { background:rgba(56,189,248,.15); color:var(--txt); font-weight:700; }
-  aside button .dot { width:8px; height:8px; border-radius:50%; background:var(--ok); }
-  main { flex:1; padding:20px; max-width:1200px; }
-  header.top { display:flex; gap:10px; align-items:center; margin-bottom:16px; flex-wrap:wrap; }
-  header.top h2 { margin:0; font-size:22px; }
-  #conn { font-size:12px; color:var(--mut); }
-  #conn.live { color:var(--ok); }
-  .grid { display:grid; gap:14px; grid-template-columns:repeat(auto-fit,minmax(290px,1fr)); }
-  .card { background:var(--card); border:1px solid rgba(255,255,255,.1); border-radius:18px; padding:16px;
-    animation:rise .5s cubic-bezier(.2,.9,.25,1.1) both; }
+  body { margin:0; font-family:ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",sans-serif;
+    color:var(--txt); background:var(--bg); display:flex; min-height:100vh; transition:background .3s; }
+  /* ---------- sidebar ---------- */
+  aside { width:236px; background:var(--panel); border-right:1px solid var(--line); padding:18px 12px;
+    display:flex; flex-direction:column; gap:2px; position:sticky; top:0; height:100vh; z-index:20; }
+  .brand { display:flex; align-items:center; gap:10px; margin:2px 8px 14px; }
+  .brand .logo { width:38px; height:38px; border-radius:13px; display:grid; place-items:center; font-size:20px;
+    background:linear-gradient(135deg,#60a5fa,#a78bfa 60%,#f472b6); box-shadow:var(--sh); }
+  .brand b { font-size:17px; } .brand small { display:block; color:var(--mut); font-weight:400; font-size:11.5px; }
+  aside button.nav { text-align:left; background:none; border:0; color:var(--mut); font-size:14.5px; font-weight:600;
+    padding:10px 12px; border-radius:13px; cursor:pointer; display:flex; gap:11px; align-items:center; font-family:inherit; }
+  aside button.nav:hover { background:var(--field); color:var(--txt); }
+  aside button.nav.on { background:var(--accSoft,#e8effe); color:var(--txt); }
+  aside button.nav .ico { width:30px; height:30px; border-radius:10px; display:grid; place-items:center; font-size:15px;
+    background:var(--c,#e8effe); flex:none; }
+  aside .foot { margin-top:auto; padding:10px 8px; font-size:12px; color:var(--mut); display:flex; gap:8px; align-items:center; }
+  #wsdot { width:9px; height:9px; border-radius:50%; background:#cbd5e1; flex:none; }
+  #wsdot.live { background:var(--ok); box-shadow:0 0 0 4px rgba(22,163,74,.18); animation:pulse 2s infinite; }
+  @keyframes pulse { 50% { box-shadow:0 0 0 7px rgba(22,163,74,.08); } }
+  /* ---------- main ---------- */
+  main { flex:1; padding:22px; max-width:1240px; min-width:0; }
+  .hero { border-radius:24px; padding:22px 24px; color:#fff; margin-bottom:16px; position:relative; overflow:hidden;
+    background:linear-gradient(120deg,#2563eb,#7c3aed 55%,#db2777); box-shadow:var(--sh); }
+  .hero.spring { background:linear-gradient(120deg,#059669,#0ea5e9 60%,#6366f1); }
+  .hero.summer { background:linear-gradient(120deg,#f59e0b,#ef4444 55%,#8b5cf6); }
+  .hero.autumn { background:linear-gradient(120deg,#b45309,#c2410c 55%,#7c2d12); }
+  .hero.winter { background:linear-gradient(120deg,#0ea5e9,#6366f1 55%,#312e81); }
+  .hero::after { content:''; position:absolute; right:-60px; top:-60px; width:240px; height:240px; border-radius:50%;
+    background:rgba(255,255,255,.16); }
+  .hero::before { content:''; position:absolute; right:60px; bottom:-90px; width:180px; height:180px; border-radius:50%;
+    background:rgba(255,255,255,.12); }
+  .hero h2 { margin:0 0 4px; font-size:24px; position:relative; z-index:1; }
+  .hero p { margin:0; opacity:.92; font-size:14px; position:relative; z-index:1; }
+  .hero .actions { margin-top:12px; display:flex; gap:8px; position:relative; z-index:1; flex-wrap:wrap; }
+  .hero button, .hero a.btn { border:1px solid rgba(255,255,255,.5); background:rgba(255,255,255,.18); color:#fff;
+    border-radius:12px; padding:8px 14px; font-size:13.5px; font-weight:700; cursor:pointer; text-decoration:none; font-family:inherit; }
+  .hero button:hover, .hero a.btn:hover { background:rgba(255,255,255,.3); }
+  .stats { display:grid; gap:12px; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); margin-bottom:14px; }
+  .stat-card { background:var(--card); border:1px solid var(--line); border-radius:var(--r); padding:14px 16px; box-shadow:var(--sh);
+    animation:rise .5s cubic-bezier(.2,.9,.3,1.15) both; }
+  .stat-card:nth-child(2){animation-delay:.06s}.stat-card:nth-child(3){animation-delay:.12s}.stat-card:nth-child(4){animation-delay:.18s}
+  .stat-card small { color:var(--mut); font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:.8px; }
+  .stat-card .v { font-size:26px; font-weight:800; margin-top:2px; }
+  .stat-card .v em { font-style:normal; font-size:13px; color:var(--mut); font-weight:600; }
+  .grid { display:grid; gap:14px; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:var(--r); padding:18px; box-shadow:var(--sh);
+    animation:rise .5s cubic-bezier(.2,.9,.3,1.1) both; min-width:0; }
   @keyframes rise { from { opacity:0; transform:translateY(14px);} to { opacity:1; transform:none;} }
-  .card h3 { margin:0 0 10px; font-size:12.5px; text-transform:uppercase; letter-spacing:1.2px; color:var(--mut); }
-  .stat { font-size:30px; font-weight:800; }
-  .stat small { font-size:13px; color:var(--mut); font-weight:400; }
-  ul { margin:0; padding-left:18px; } li { margin:6px 0; font-size:14.5px; }
-  input,select,button.inline { border-radius:10px; border:1px solid rgba(255,255,255,.18); background:rgba(0,0,0,.35);
-    color:var(--txt); padding:8px 10px; font-size:14px; }
-  button.inline { cursor:pointer; background:rgba(56,189,248,.18); border-color:rgba(56,189,248,.4); }
-  form.row { display:flex; gap:6px; margin-top:10px; flex-wrap:wrap; } form.row input { flex:1; min-width:100px; }
-  .bar { height:10px; border-radius:99px; background:rgba(255,255,255,.12); overflow:hidden; margin-top:6px; }
-  .bar > div { height:100%; border-radius:99px; background:linear-gradient(90deg,var(--acc),#a78bfa); transition:width .8s cubic-bezier(.2,.9,.3,1.2); }
-  .bar.over > div { background:linear-gradient(90deg,var(--warn),var(--bad)); }
-  .pill { display:inline-block; font-size:11.5px; padding:2px 9px; border-radius:99px; background:rgba(255,255,255,.12); margin-left:6px; }
+  .card h3 { margin:0 0 12px; font-size:12.5px; text-transform:uppercase; letter-spacing:1.1px; color:var(--mut);
+    display:flex; align-items:center; gap:8px; }
+  .card h3 .tag { width:26px; height:26px; border-radius:9px; display:grid; place-items:center; font-size:14px; background:var(--c,#e8effe); }
+  ul { margin:0; padding:0; list-style:none; } li.item { margin:0; padding:9px 10px; border-radius:12px; font-size:14.5px;
+    display:flex; gap:8px; align-items:center; }
+  li.item:nth-child(odd) { background:var(--field); }
+  li.item small { color:var(--mut); }
+  li.item .grow { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; }
+  input,select { border-radius:12px; border:1px solid var(--line); background:var(--field); color:var(--txt);
+    padding:9px 11px; font-size:14px; font-family:inherit; }
+  input:focus,select:focus { outline:2px solid var(--acc); border-color:transparent; }
+  button.inline { border-radius:12px; border:0; background:var(--acc); color:#fff; padding:9px 14px; font-size:13.5px;
+    font-weight:700; cursor:pointer; font-family:inherit; box-shadow:0 4px 12px rgba(37,99,235,.3); }
+  button.inline.ghost { background:var(--field); color:var(--txt); box-shadow:none; border:1px solid var(--line); }
+  form.row { display:flex; gap:6px; margin-top:10px; flex-wrap:wrap; } form.row input, form.row select { flex:1; min-width:96px; }
+  .bar { height:10px; border-radius:99px; background:var(--field); border:1px solid var(--line); overflow:hidden; margin-top:6px; }
+  .bar > div { height:100%; border-radius:99px; background:linear-gradient(90deg,#38bdf8,#818cf8); transition:width .8s cubic-bezier(.2,.9,.3,1.2); }
+  .bar.over > div { background:linear-gradient(90deg,#f59e0b,#ef4444); }
+  .pill { display:inline-block; font-size:11.5px; font-weight:800; padding:3px 10px; border-radius:99px; background:var(--field); border:1px solid var(--line); }
+  .pill.ok { background:#dcfce7; color:#166534; border-color:#bbf7d0; }
+  .pill.bad { background:#fee2e2; color:#991b1b; border-color:#fecaca; }
   .pri1 { border-left:4px solid var(--bad); } .pri2 { border-left:4px solid var(--warn); } .pri3 { border-left:4px solid var(--ok); }
+  .memberchip { display:inline-block; width:12px; height:12px; border-radius:50%; margin-right:7px; flex:none; }
+  /* calendario mensile */
   .cal { display:grid; grid-template-columns:repeat(7,1fr); gap:6px; }
-  .cal .d { min-height:86px; background:rgba(255,255,255,.05); border-radius:12px; padding:6px; font-size:12px; }
-  .cal .d.today { outline:2px solid var(--acc); }
-  .cal .d b { display:block; margin-bottom:4px; }
-  .cal .ev { background:rgba(56,189,248,.25); border-radius:6px; padding:1px 5px; margin:2px 0; font-size:11px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .tt { display:grid; grid-template-columns:90px repeat(7,1fr); gap:6px; font-size:12.5px; }
-  .tt .h { color:var(--mut); text-transform:uppercase; font-size:11px; letter-spacing:.8px; }
-  .tt .c { background:rgba(255,255,255,.05); border-radius:10px; padding:6px; min-height:52px; }
-  .memberchip { display:inline-block; width:12px; height:12px; border-radius:50%; margin-right:6px; vertical-align:baseline; }
-  section.page { display:none; } section.page.on { display:block; animation:rise .4s ease both; }
+  .cal .wd { font-size:11px; font-weight:800; color:var(--mut); text-transform:uppercase; text-align:center; padding:4px; }
+  .cal .d { min-height:88px; background:var(--field); border:1px solid var(--line); border-radius:14px; padding:6px; font-size:12px; }
+  .cal .d.today { outline:2.5px solid var(--acc); background:#fff; }
+  body.dark .cal .d.today { background:rgba(37,99,235,.15); }
+  .cal .d b { display:block; margin-bottom:4px; font-size:12.5px; }
+  .cal .ev { border-radius:7px; padding:2px 6px; margin:2px 0; font-size:11px; font-weight:600; background:#fff;
+    border:1px solid var(--line); border-left:4px solid var(--ec,#2563eb); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  body.dark .cal .ev { background:rgba(255,255,255,.06); }
+  /* planning */
+  .tt { display:grid; grid-template-columns:86px repeat(7,1fr); gap:6px; font-size:12.5px; }
+  .tt .h { color:var(--mut); text-transform:uppercase; font-size:10.5px; letter-spacing:.7px; font-weight:800; padding:6px 2px; }
+  .tt .c { background:var(--field); border:1px solid var(--line); border-radius:12px; padding:6px; min-height:54px; }
   canvas.chart { width:100%; height:180px; }
-  #chatlog { max-height:220px; overflow:auto; display:flex; flex-direction:column; gap:6px; margin-bottom:8px; }
-  #chatlog div { background:rgba(0,0,0,.3); border-radius:12px; padding:8px 10px; font-size:14px; }
-  body.light { --bg:#eef2f7; --panel:#ffffff; --side:#ffffff; --card:#ffffff; --txt:#101828; --mut:#5b6b82; }
-  body.light aside, body.light .card { box-shadow:0 6px 24px rgba(16,24,40,.08); }
-  body.light input, body.light select { background:#f2f4f7; }
-  .mchip { border:1px solid rgba(255,255,255,.2); background:var(--card); color:var(--txt); border-radius:14px; padding:8px 12px; cursor:pointer; font-size:14px; }
-  .mchip.on { outline:2px solid var(--acc); }
-  @media (max-width:760px) { aside { width:64px; } aside button span { display:none; } aside h1 { font-size:0; } aside h1::after { content:'🏡'; font-size:22px; } }
+  #chatlog { max-height:230px; overflow:auto; display:flex; flex-direction:column; gap:6px; margin-bottom:8px; }
+  #chatlog div { background:var(--field); border:1px solid var(--line); border-radius:14px; padding:9px 12px; font-size:14px; }
+  .mchip { border:1px solid var(--line); background:var(--field); color:var(--txt); border-radius:14px; padding:9px 14px; cursor:pointer; font-size:14px; font-family:inherit; font-weight:600; }
+  .mchip.on { outline:2.5px solid var(--acc); background:#fff; }
+  section.page { display:none; } section.page.on { display:block; animation:rise .35s ease both; }
+  .voice { border:1px solid var(--line); background:var(--field); border-radius:12px; padding:9px 11px; cursor:pointer; font-size:15px; }
+  /* kid mode: solo Oggi + Attività, caratteri grandi (da Family Planner kid-mode / Nido) */
+  body.kid aside .nav:not([data-p="dash"]):not([data-p="task"]):not([data-p="set"]) { display:none; }
+  body.kid { font-size:18px; }
+  body.kid li.item { font-size:17px; padding:13px; }
+  @media (max-width:820px) {
+    aside { width:70px; padding:14px 8px; } aside button.nav span, .brand b, .brand small, aside .foot span { display:none; }
+    aside button.nav { justify-content:center; } main { padding:14px; }
+    .tt { grid-template-columns:64px repeat(7,minmax(90px,1fr)); overflow-x:auto; }
+  }
 </style>
 </head>
 <body>
 <aside>
-  <h1>🏡 FamigliaOS</h1>
-  <button data-p="dash" class="on">📊 <span>Dashboard</span></button>
-  <button data-p="cal">📅 <span>Calendario</span></button>
-  <button data-p="plan">🗓️ <span>Planning</span></button>
-  <button data-p="task">✅ <span>Attività</span></button>
-  <button data-p="shop">🛒 <span>Spesa</span></button>
-  <button data-p="food">🍝 <span>Pasti</span></button>
-  <button data-p="money">💰 <span>Budget</span></button>
-  <button data-p="fam">👨‍👩‍👧 <span>Famiglia</span></button>
-  <button data-p="wall">📺 <span>Wallboard</span></button>
-  <button data-p="ai">✨ <span>AI</span></button>
-  <button data-p="set">⚙️ <span>Impostazioni</span></button>
-  <div style="margin-top:auto;padding:8px;font-size:11px;color:var(--mut)"><span class="dot" id="wsdot"></span> <span id="conn">connessione…</span></div>
+  <div class="brand"><div class="logo">🏡</div><div><b>FamigliaOS</b><small>la casa organizzata</small></div></div>
+  <button class="nav on" data-p="dash" style="--c:#dbeafe"> <span class="ico">📊</span><span>Dashboard</span></button>
+  <button class="nav" data-p="cal" style="--c:#fee2e2"> <span class="ico">📅</span><span>Calendario</span></button>
+  <button class="nav" data-p="plan" style="--c:#ede9fe"> <span class="ico">🗓️</span><span>Planning</span></button>
+  <button class="nav" data-p="task" style="--c:#dcfce7"> <span class="ico">✅</span><span>Attività</span></button>
+  <button class="nav" data-p="shop" style="--c:#fef3c7"> <span class="ico">🛒</span><span>Spesa</span></button>
+  <button class="nav" data-p="food" style="--c:#ffe4e6"> <span class="ico">🍝</span><span>Pasti</span></button>
+  <button class="nav" data-p="money" style="--c:#d1fae5"> <span class="ico">💰</span><span>Budget</span></button>
+  <button class="nav" data-p="fam" style="--c:#e0f2fe"> <span class="ico">👨‍👩‍👧</span><span>Famiglia</span></button>
+  <button class="nav" data-p="wall" style="--c:#e2e8f0"> <span class="ico">📺</span><span>Wallboard</span></button>
+  <button class="nav" data-p="ai" style="--c:#fae8ff"> <span class="ico">✨</span><span>AI</span></button>
+  <button class="nav" data-p="set" style="--c:#f1f5f9"> <span class="ico">⚙️</span><span>Impostazioni</span></button>
+  <div class="foot"><span id="wsdot"></span><span id="conn">connessione…</span></div>
 </aside>
 <main>
-  <header class="top"><h2 id="title">Dashboard</h2>
-    <span style="flex:1"></span>
-    <button class="inline" id="b-sync">🔄 Sync Nextcloud</button>
-    <a href="/api/calendar.ics" style="font-size:13px;color:var(--acc)">⬇ .ics</a>
-    <span id="syncmsg" style="font-size:12px;color:var(--mut)"></span>
-  </header>
+  <div class="hero" id="hero">
+    <h2 id="greet">Buongiorno ☀️</h2>
+    <p id="date">—</p>
+    <div class="actions">
+      <button id="b-sync">🔄 Sincronizza Nextcloud</button>
+      <a class="btn" href="/api/calendar.ics">⬇ Calendario .ics</a>
+      <button id="b-kid">🧒 Modalità bimbo</button>
+      <span id="syncmsg" style="font-size:12.5px;align-self:center"></span>
+    </div>
+  </div>
+  <div class="stats">
+    <div class="stat-card"><small>📅 Eventi oggi</small><div class="v" id="s-events">—</div></div>
+    <div class="stat-card"><small>✅ Faccende aperte</small><div class="v" id="s-chores">—</div></div>
+    <div class="stat-card"><small>🛒 Spesa <em>totale</em></small><div class="v" id="s-shop">—</div></div>
+    <div class="stat-card"><small>💰 Saldo</small><div class="v" id="s-bal">—</div></div>
+  </div>
+  <div style="display:none"><span id="clock"></span></div>
 
   <section class="page on" id="p-dash"><div class="grid">
-    <div class="card"><h3>🕰️ Oggi</h3><div class="stat" id="clock">--:--</div><div id="date" style="color:var(--mut)"></div>
-      <ul id="d-events" style="margin-top:8px"></ul></div>
-    <div class="card"><h3>💰 Budget mese</h3><div class="stat"><span id="d-bal">…</span><small> € saldo</small></div>
+    <div class="card"><h3><span class="tag" style="--c:#dbeafe">🕰️</span>Oggi</h3><ul id="d-events"></ul></div>
+    <div class="card"><h3><span class="tag" style="--c:#d1fae5">💰</span>Budget del mese</h3>
       <canvas class="chart" id="ch-budget" width="600" height="180"></canvas><div id="d-alerts"></div></div>
-    <div class="card"><h3>✅ Attività</h3><div class="stat"><span id="d-open">…</span><small> aperte · </small><span id="d-done">…</span><small> fatte</small></div>
-      <ul id="d-top"></ul></div>
-    <div class="card"><h3>🍝 Stasera + 🛒 spesa</h3><ul id="d-food"></ul></div>
-    <div class="card"><h3>✨ Consigli smart</h3><ul id="d-tips"></ul></div>
-    <div class="card"><h3>🏆 Scoreboard</h3><ul id="d-board"></ul></div>
+    <div class="card"><h3><span class="tag" style="--c:#dcfce7">✅</span>Attività <span class="pill" id="d-counts"></span></h3><ul id="d-top"></ul></div>
+    <div class="card"><h3><span class="tag" style="--c:#ffe4e6">🍝</span>Stasera + spesa</h3><ul id="d-food"></ul></div>
+    <div class="card"><h3><span class="tag" style="--c:#fae8ff">✨</span>Consigli smart</h3><ul id="d-tips"></ul></div>
+    <div class="card"><h3><span class="tag" style="--c:#fef3c7">🏆</span>Scoreboard famiglia</h3><ul id="d-board"></ul></div>
   </div></section>
 
-  <section class="page" id="p-cal"><div class="card"><h3>📅 Calendario mensile — per membro colorato</h3>
-    <div style="display:flex;gap:8px;margin-bottom:10px"><button class="inline" id="cal-prev">‹</button><b id="cal-label"></b><button class="inline" id="cal-next">›</button></div>
+  <section class="page" id="p-cal"><div class="card"><h3><span class="tag" style="--c:#fee2e2">📅</span>Calendario mensile</h3>
+    <div style="display:flex;gap:8px;margin-bottom:10px;align-items:center"><button class="inline ghost" id="cal-prev">‹</button><b id="cal-label"></b><button class="inline ghost" id="cal-next">›</button></div>
     <div class="cal" id="cal"></div>
-    <form class="row" id="f-event"><input name="title" placeholder="Nuovo evento…" required><input name="start" type="datetime-local" required><input name="member" placeholder="Chi?" style="max-width:90px"><button class="inline">+</button></form>
+    <form class="row" id="f-event"><input name="title" placeholder="Nuovo evento…" required><input name="start" type="datetime-local" required><input name="member" placeholder="Chi?" style="max-width:90px"><button class="inline">Aggiungi</button></form>
   </div></section>
 
-  <section class="page" id="p-plan"><div class="card"><h3>🗓️ Planning settimanale lavoro/scuola per membro</h3>
+  <section class="page" id="p-plan"><div class="card"><h3><span class="tag" style="--c:#ede9fe">🗓️</span>Planning settimanale lavoro e scuola</h3>
     <div class="tt" id="tt"></div>
-    <form class="row" id="f-tt"><input name="member" placeholder="Membro" required style="max-width:100px"><input name="day" placeholder="lun" required style="max-width:60px"><input name="slot" placeholder="mattina" style="max-width:90px"><input name="label" placeholder="Cosa?" required><button class="inline">OK</button></form>
+    <form class="row" id="f-tt"><input name="member" placeholder="Membro" required style="max-width:100px"><input name="day" placeholder="lun" required style="max-width:60px"><input name="slot" placeholder="mattina" style="max-width:90px"><input name="label" placeholder="Cosa?" required><button class="inline">Salva</button></form>
   </div></section>
 
   <section class="page" id="p-task"><div class="grid">
-    <div class="card"><h3>✅ Attività — priorità e scadenze</h3><ul id="chores"></ul>
-      <form class="row" id="f-chore"><input name="title" placeholder="Nuova attività…" required><input name="member" placeholder="Chi?" style="max-width:80px"><select name="priority"><option value="1">🔴 alta</option><option value="2" selected>🟡 media</option><option value="3">🟢 bassa</option></select><input name="due" type="date"><button class="inline">+</button></form></div>
-    <div class="card"><h3>🎁 Premi</h3><ul id="rewards"></ul>
-      <form class="row" id="f-reward"><input name="title" placeholder="Nuovo premio…" required><input name="cost" type="number" placeholder="pt" style="max-width:70px"><button class="inline">+</button></form></div>
-    <div class="card"><h3>🎒 Scuola</h3><ul id="school"></ul>
-      <form class="row" id="f-school"><input name="member" placeholder="Figlio" required><input name="subject" placeholder="Materia/info" required><button class="inline">+</button></form></div>
+    <div class="card"><h3><span class="tag" style="--c:#dcfce7">✅</span>Attività e faccende</h3><ul id="chores"></ul>
+      <form class="row" id="f-chore"><input name="title" id="chore-title" placeholder="Nuova attività… (o dettala a voce 🎙️)" required><input name="member" placeholder="Chi?" style="max-width:80px"><select name="priority"><option value="1">🔴 alta</option><option value="2" selected>🟡 media</option><option value="3">🟢 bassa</option></select><input name="due" type="date"><button type="button" class="voice" data-target="chore-title" title="Dettatura vocale">🎙️</button><button class="inline">+</button></form></div>
+    <div class="card"><h3><span class="tag" style="--c:#fef3c7">🎁</span>Premi e ricompense</h3><ul id="rewards"></ul>
+      <form class="row" id="f-reward"><input name="title" placeholder="Nuovo premio…" required><input name="cost" type="number" placeholder="punti" style="max-width:80px"><button class="inline">+</button></form></div>
+    <div class="card"><h3><span class="tag" style="--c:#e0f2fe">🎒</span>Scuola <span class="pill">circolari via foto in AI ✨</span></h3><ul id="school"></ul>
+      <form class="row" id="f-school"><input name="member" placeholder="Figlio" required><input name="subject" placeholder="Materia / info" required><button class="inline">+</button></form></div>
   </div></section>
 
   <section class="page" id="p-shop"><div class="grid">
-    <div class="card"><h3>🛒 Lista — categorie, quantità, prezzi <span class="pill" id="shop-total"></span></h3><div id="shop-groups"></div>
-      <form class="row" id="f-shop"><input name="item" placeholder="Voce…" required><input name="qty" placeholder="qtà" style="max-width:60px"><input name="price" type="number" step="0.01" placeholder="€" style="max-width:70px"><input name="category" placeholder="Categoria" style="max-width:100px"><button class="inline">+</button></form></div>
-    <div class="card"><h3>📋 Modelli riutilizzabili</h3><ul id="templates"></ul>
-      <form class="row" id="f-tpl"><input name="name" placeholder="Nome modello" required><input name="items" placeholder="Latte|Freschi,Pane|Forno" required><button class="inline">Salva</button></form></div>
+    <div class="card"><h3><span class="tag" style="--c:#fef3c7">🛒</span>Lista della spesa <span class="pill" id="shop-total"></span></h3><div id="shop-groups"></div>
+      <form class="row" id="f-shop"><input name="item" id="shop-item" placeholder="Voce… (o dettala a voce 🎙️)" required><input name="qty" placeholder="qtà" style="max-width:60px"><input name="price" type="number" step="0.01" placeholder="€" style="max-width:70px"><input name="category" placeholder="Categoria" style="max-width:100px"><button type="button" class="voice" data-target="shop-item" title="Dettatura vocale">🎙️</button><button class="inline">+</button></form></div>
+    <div class="card"><h3><span class="tag" style="--c:#ede9fe">📋</span>Spese tipo riutilizzabili</h3><ul id="templates"></ul>
+      <form class="row" id="f-tpl"><input name="name" placeholder="Es. Spesa settimanale" required><input name="items" placeholder="Latte|Freschi,Pane|Forno" required><button class="inline">Salva modello</button></form></div>
   </div></section>
 
   <section class="page" id="p-food"><div class="grid">
-    <div class="card"><h3>🍝 Pasti settimana</h3><ul id="meals"></ul>
-      <form class="row" id="f-meal"><input name="day" type="date" required><input name="slot" placeholder="cena" style="max-width:70px"><input name="title" placeholder="Cosa?" required><button class="inline">OK</button></form></div>
-    <div class="card"><h3>🍳 Ricette</h3><ul id="recipes"></ul>
-      <form class="row" id="f-recipe"><input name="title" placeholder="Nuova ricetta…" required><button class="inline">+</button></form></div>
-    <div class="card"><h3>🥫 Dispensa e scadenze</h3><ul id="pantry"></ul>
+    <div class="card"><h3><span class="tag" style="--c:#ffe4e6">🍝</span>Menu della settimana</h3><ul id="meals"></ul>
+      <form class="row" id="f-meal"><input name="day" type="date" required><input name="slot" placeholder="cena" style="max-width:70px"><input name="title" placeholder="Cosa si mangia?" required><button class="inline">OK</button></form></div>
+    <div class="card"><h3><span class="tag" style="--c:#ffedd5">🍳</span>Ricettario di famiglia</h3><ul id="recipes"></ul>
+      <form class="row" id="f-recipe"><input name="title" placeholder="Nuova ricetta…" required><button class="inline">+</button></form>
+      <p style="font-size:12.5px;color:var(--mut)">💡 Fotografa una ricetta e inviala all'AI: la trascrive e la salva qui.</p></div>
+    <div class="card"><h3><span class="tag" style="--c:#fef9c3">🥫</span>Dispensa e scadenze</h3><ul id="pantry"></ul>
       <form class="row" id="f-pantry"><input name="item" placeholder="Prodotto…" required><input name="expiry" type="date"><button class="inline">+</button></form></div>
   </div></section>
 
   <section class="page" id="p-money"><div class="grid">
-    <div class="card"><h3>💰 Movimenti — saldo <b id="bal"></b>€</h3><ul id="budget"></ul>
-      <form class="row" id="f-budget"><input name="amount" type="number" step="0.01" placeholder="€" required style="max-width:80px"><input name="category" placeholder="Categoria"><input name="note" placeholder="Nota"><button class="inline">− Spesa</button></form></div>
-    <div class="card"><h3>🚦 Limiti categoria</h3><div id="limits"></div>
-      <form class="row" id="f-limit"><input name="category" placeholder="Categoria" required><input name="cap" type="number" step="0.01" placeholder="Limite €" required><button class="inline">OK</button></form></div>
-    <div class="card"><h3>🎂 Compleanni e regali</h3><ul id="bday"></ul>
+    <div class="card"><h3><span class="tag" style="--c:#d1fae5">💰</span>Movimenti · saldo <b id="bal"></b>€</h3><ul id="budget"></ul>
+      <form class="row" id="f-budget"><input name="amount" type="number" step="0.01" placeholder="€" required style="max-width:80px"><input name="category" placeholder="Categoria"><input name="note" placeholder="Nota"><button class="inline">Registra spesa</button></form></div>
+    <div class="card"><h3><span class="tag" style="--c:#fee2e2">🚦</span>Limiti di categoria</h3><div id="limits"></div>
+      <form class="row" id="f-limit"><input name="category" placeholder="Categoria" required><input name="cap" type="number" step="0.01" placeholder="Limite €" required><button class="inline">Imposta</button></form></div>
+    <div class="card"><h3><span class="tag" style="--c:#fae8ff">🎂</span>Compleanni e idee regalo</h3><ul id="bday"></ul>
       <form class="row" id="f-bday"><input name="name" placeholder="Nome" required><input name="date" type="date" required><button class="inline">+</button></form></div>
   </div></section>
 
   <section class="page" id="p-fam"><div class="grid" id="fam-grid"></div>
-    <div class="card"><h3>💬 Bacheca famiglia</h3><ul id="msgs"></ul>
-      <form class="row" id="f-msg"><input name="text" placeholder="Messaggio…" required><button class="inline">→</button></form></div>
+    <div class="card"><h3><span class="tag" style="--c:#e0f2fe">💬</span>Bacheca famiglia</h3><ul id="msgs"></ul>
+      <form class="row" id="f-msg"><input name="text" placeholder="Messaggio per tutti…" required><button class="inline">Invia</button></form></div>
   </section>
 
-  <section class="page" id="p-wall"><div class="card"><h3>📺 Wallboard cucina</h3>
-    <p style="color:var(--mut);font-size:14px">Fullscreen gigante per il tablet: tipografia da 3 metri, rotazione agenda + spesa + tips, wake-lock, token read-only revocabile.</p>
-    <a href="/wall.html?token=demo"><button class="inline">Apri wallboard →</button></a></div></section>
+  <section class="page" id="p-wall"><div class="grid">
+    <div class="card"><h3><span class="tag" style="--c:#e2e8f0">📺</span>Wallboard cucina</h3>
+      <p style="color:var(--mut);font-size:14px">Il display sempre acceso: caratteri giganti leggibili a 3 metri, agenda + spesa + consigli, fotoscreensaver quando è inattivo. Token dedicato revocabile, nessun account personale sul tablet.</p>
+      <a href="/wall.html?token=demo"><button class="inline">Apri wallboard →</button></a></div>
+    <div class="card"><h3><span class="tag" style="--c:#ede9fe">📱</span>Telefoni collegati (CalDAV/CardDAV)</h3>
+      <p style="color:var(--mut);font-size:14px">Il calendario verità resta su <b>Nextcloud</b>: iPhone/iPad lo vedono nell'app Calendario di sistema, Android via DAVx5. Configura tutto in <b>Impostazioni → Nextcloud</b>, poi aggiungi l'account Nextcloud sul telefono: eventi e contatti viaggiano in entrambe le direzioni.</p></div>
+  </div></section>
 
-  <section class="page" id="p-ai"><div class="card"><h3>✨ Concierge AI (locale-first: Ollama → fallback)</h3>
+  <section class="page" id="p-ai"><div class="card"><h3><span class="tag" style="--c:#fae8ff">✨</span>Concierge AI di casa</h3>
     <div id="chatlog"></div>
-    <form class="row" id="f-chat"><input name="message" placeholder='Chiedi: "cosa cucino stasera?"' required><button class="inline">→</button></form></div></section>
+    <form class="row" id="f-chat"><input name="message" placeholder='"Cosa cucino stasera?" · "Riassumi la settimana"' required><button class="inline">Chiedi</button></form>
+    <p style="font-size:12.5px;color:var(--mut)">Gira in casa con Ollama; fuori casa usa il fallback cloud che imposti. Suggerimenti foto: fotografa scontrini, circolari scolastiche o il frigo e chiedi di leggerli.</p></div></section>
 
   <section class="page" id="p-set"><div class="grid">
-    <div class="card"><h3>👤 Account e famiglia</h3><div id="me-box" style="font-size:14px;margin-bottom:8px"></div><ul id="set-members"></ul>
+    <div class="card"><h3><span class="tag">👤</span>Account e famiglia</h3><div id="me-box" style="font-size:14px;margin-bottom:8px"></div><ul id="set-members"></ul>
       <form class="row" id="f-member"><input name="name" placeholder="Nome" required style="max-width:110px"><select name="role"><option value="figlio">figlio</option><option value="genitore">genitore</option></select><input name="pin" placeholder="PIN" style="max-width:70px"><button class="inline">Aggiungi</button></form>
       <div id="invite-box" style="font-size:13px;color:var(--mut);margin-top:8px"></div>
-      <form class="row" id="f-pw"><input name="password" type="password" placeholder="Nuova password/PIN"><button class="inline">💾 Cambia miei accessi</button></form>
-      <div style="margin-top:8px"><button class="inline" id="b-logout">Esci</button></div></div>
-    <div class="card"><h3>☁️ Nextcloud (calendario verità)</h3>
-      <form class="row" id="f-nc"><input name="nextcloud_url" id="nc-url" placeholder="https://cloud.tuo.it"><input name="nextcloud_user" id="nc-user" placeholder="utente"><input name="nextcloud_password" type="password" placeholder="app-password"><button class="inline">💾 Salva</button></form>
-      <div style="margin-top:8px;display:flex;gap:6px"><button class="inline" id="b-nc-test">🔌 Testa</button><button class="inline" id="b-nc-sync">🔄 Sincronizza ora</button></div>
+      <form class="row" id="f-pw"><input name="password" type="password" placeholder="Nuova password"><button class="inline ghost">Cambia miei accessi</button></form>
+      <div style="margin-top:8px"><button class="inline ghost" id="b-logout">Esci</button></div></div>
+    <div class="card"><h3><span class="tag">☁️</span>Nextcloud · calendario verità</h3>
+      <form class="row" id="f-nc"><input name="nextcloud_url" id="nc-url" placeholder="https://cloud.tuo.it"><input name="nextcloud_user" id="nc-user" placeholder="utente"><input name="nextcloud_password" type="password" placeholder="app-password"><button class="inline">Salva</button></form>
+      <div style="margin-top:8px;display:flex;gap:6px"><button class="inline ghost" id="b-nc-test">🔌 Testa</button><button class="inline ghost" id="b-nc-sync">🔄 Sincronizza ora</button></div>
       <div id="nc-msg" style="font-size:13px;color:var(--mut);margin-top:6px"></div></div>
-    <div class="card"><h3>📺 Wallboard cucina</h3><div id="wall-box" style="font-size:14px"></div>
-      <div style="margin-top:8px;display:flex;gap:6px"><button class="inline" id="b-wall-open">Apri</button><button class="inline" id="b-wall-regen">🎲 Nuovo token</button></div></div>
-    <div class="card"><h3>🤖 AI</h3>
-      <form class="row" id="f-ai"><input name="ollama_host" id="ai-host" placeholder="http://server:11434"><input name="ai_model" id="ai-model" placeholder="qwen2.5:7b"><input name="ai_base_url" id="ai-base" placeholder="fallback OpenAI-compat URL"><input name="ai_api_key" type="password" placeholder="API key fallback"><button class="inline">💾 Salva</button></form></div>
-    <div class="card"><h3>🎨 Aspetto e sistema</h3>
-      <div style="display:flex;gap:6px;margin-bottom:8px"><button class="inline" id="b-light">☀️ Chiaro</button><button class="inline" id="b-dark">🌙 Scuro</button></div>
+    <div class="card"><h3><span class="tag">📺</span>Wallboard cucina</h3><div id="wall-box" style="font-size:14px"></div>
+      <div style="margin-top:8px;display:flex;gap:6px"><button class="inline ghost" id="b-wall-open">Apri</button><button class="inline ghost" id="b-wall-regen">🎲 Nuovo token</button></div></div>
+    <div class="card"><h3><span class="tag">🤖</span>Intelligenza di casa</h3>
+      <form class="row" id="f-ai"><input name="ollama_host" id="ai-host" placeholder="http://server:11434"><input name="ai_model" id="ai-model" placeholder="qwen2.5:7b"><input name="ai_base_url" id="ai-base" placeholder="URL fallback cloud"><input name="ai_api_key" type="password" placeholder="Chiave fallback"><button class="inline">Salva</button></form></div>
+    <div class="card"><h3><span class="tag">🎨</span>Aspetto e sistema</h3>
+      <div style="display:flex;gap:6px;margin-bottom:8px"><button class="inline ghost" id="b-light">☀️ Chiaro</button><button class="inline ghost" id="b-dark">🌙 Scuro</button></div>
       <div id="sys-box" style="font-size:13px;color:var(--mut)"></div>
-      <div style="margin-top:8px;display:flex;gap:6px"><button class="inline" id="b-export">⬇ Export JSON</button></div></div>
+      <div style="margin-top:8px"><button class="inline ghost" id="b-export">⬇ Esporta tutto (JSON)</button></div></div>
   </div></section>
 </main>
-<!-- overlay login: setup admin / password / PIN rapido su device condiviso -->
-<div id="login" style="display:none;position:fixed;inset:0;background:rgba(5,8,15,.92);z-index:50;align-items:center;justify-content:center;padding:20px">
-  <div class="card" style="max-width:380px;width:100%;background:var(--panel)">
-    <h3 id="login-title">🏡 FamigliaOS</h3>
+<div id="login" style="display:none;position:fixed;inset:0;background:rgba(10,15,27,.85);backdrop-filter:blur(8px);z-index:50;align-items:center;justify-content:center;padding:20px">
+  <div class="card" style="max-width:400px;width:100%">
+    <h3><span class="tag">🏡</span><span id="login-title">FamigliaOS</span></h3>
     <div id="login-setup">
-      <p style="font-size:14px;color:var(--mut)">Primo avvio: crea l'account genitore amministratore.</p>
-      <form class="row" id="f-setup"><input name="name" placeholder="Nome" value="Genitore" required><input name="password" type="password" placeholder="Password (min 4)" required><button class="inline">Crea →</button></form>
+      <p style="font-size:14px;color:var(--mut)">Primo avvio: crea l'account del genitore amministratore.</p>
+      <form class="row" id="f-setup"><input name="name" value="Genitore" required><input name="password" type="password" placeholder="Password (min 4)" required><button class="inline">Crea →</button></form>
     </div>
     <div id="login-form" style="display:none">
       <div id="login-members" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"></div>
@@ -199,35 +272,67 @@
     if (r.status === 401 && !u.includes('/api/auth/')) { showLogin(); throw new Error('login'); }
     return r.json();
   };
-  const NAMES = { dash: 'Dashboard', cal: 'Calendario', plan: 'Planning', task: 'Attività', shop: 'Spesa', food: 'Pasti', money: 'Budget', fam: 'Famiglia', wall: 'Wallboard', ai: 'AI', set: 'Impostazioni' };
-  document.querySelectorAll('aside button').forEach(b => b.onclick = () => {
-    document.querySelectorAll('aside button').forEach(x => x.classList.remove('on')); b.classList.add('on');
+  const NAMES = { dash:'Dashboard', cal:'Calendario', plan:'Planning', task:'Attività', shop:'Spesa', food:'Pasti e ricette', money:'Budget', fam:'Famiglia', wall:'Wallboard', ai:'Assistente AI', set:'Impostazioni' };
+  document.querySelectorAll('aside button.nav').forEach(b => b.onclick = () => {
+    document.querySelectorAll('aside button.nav').forEach(x => x.classList.remove('on')); b.classList.add('on');
     document.querySelectorAll('.page').forEach(p => p.classList.remove('on')); $('p-' + b.dataset.p).classList.add('on');
-    $('title').textContent = NAMES[b.dataset.p];
   });
-  // realtime: il server spinge refresh via WebSocket a ogni scrittura
+  // stagione -> gradiente hero (dettaglio Family Planner) + saluto orario
+  (function hero() {
+    const m = new Date().getMonth(), h = new Date().getHours();
+    const season = m >= 2 && m <= 4 ? 'spring' : m >= 5 && m <= 7 ? 'summer' : m >= 8 && m <= 10 ? 'autumn' : 'winter';
+    $('hero').classList.add(season);
+    $('greet').textContent = (h < 6 ? 'Buonanotte 🌙' : h < 12 ? 'Buongiorno ☀️' : h < 18 ? 'Buon pomeriggio 🌤️' : 'Buonasera 🌙') + ' — cosa facciamo oggi?';
+    const tick = () => { const d = new Date();
+      $('clock').textContent = d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+      $('date').textContent = d.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' }); };
+    tick(); setInterval(tick, 10000);
+  })();
+  // dettatura vocale (Web Speech API) per spesa e attività — da Family Planner
+  document.querySelectorAll('.voice').forEach(b => b.onclick = () => {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) return alert('Dettatura non supportata da questo browser (ok su Chrome/Android).');
+    const r = new SR(); r.lang = 'it-IT'; b.textContent = '🔴';
+    r.onresult = (e) => { $(b.dataset.target).value = e.results[0][0].transcript; b.textContent = '🎙️'; };
+    r.onend = () => b.textContent = '🎙️'; r.start();
+  });
+  // modalità bimbo: solo Dashboard + Attività grandi, uscita con PIN genitore
+  $('b-kid').onclick = async () => {
+    if (document.body.classList.contains('kid')) return exitKid();
+    document.body.classList.add('kid'); $('b-kid').textContent = '🔓 Esci bimbo';
+  };
+  async function exitKid() {
+    const st = await (await fetch('/api/auth/status')).json();
+    if (!st.setup) { document.body.classList.remove('kid'); $('b-kid').textContent = '🧒 Modalità bimbo'; return; }
+    const pin = prompt('PIN di un genitore per uscire:');
+    if (!pin) return;
+    const me = MEMBERS.find(m => m.role === 'genitore');
+    const r = await j('/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: me?.name, password: pin, pin }) }).catch(() => null);
+    if (r && r.ok) { document.body.classList.remove('kid'); $('b-kid').textContent = '🧒 Modalità bimbo'; }
+    else alert('PIN errato');
+  }
   function ws() {
     const s = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
-    s.onopen = () => { $('conn').textContent = 'live · sync realtime'; $('conn').classList.add('live'); };
+    s.onopen = () => { $('conn').textContent = 'live · sync realtime'; $('wsdot').classList.add('live'); };
     s.onmessage = (e) => { try { if (JSON.parse(e.data).type === 'refresh') load(); } catch {} };
-    s.onclose = () => { $('conn').textContent = 'riconnessione…'; $('conn').classList.remove('live'); setTimeout(ws, 3000); };
+    s.onclose = () => { $('conn').textContent = 'riconnessione…'; $('wsdot').classList.remove('live'); setTimeout(ws, 3000); };
   }
   ws();
-  const tick = () => { const d = new Date();
-    $('clock').textContent = d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});
-    $('date').textContent = d.toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'}); };
-  tick(); setInterval(tick, 10000);
   let calCursor = new Date(); calCursor.setDate(1);
   let ALL_EVENTS = [], MEMBERS = [];
-  const mcolor = (n) => (MEMBERS.find(m => m.name === n) || {}).color || '#38bdf8';
+  const mcolor = (n) => (MEMBERS.find(m => m.name === n) || {}).color || '#2563eb';
   function drawBudgetChart(byCat) {
     const c = $('ch-budget'), x = c.getContext('2d'); x.clearRect(0, 0, c.width, c.height);
-    const max = Math.max(1, ...byCat.map(b => b.s));
-    byCat.slice(0, 8).forEach((b, i) => {
-      const w = c.width / 8, h = (b.s / max) * 120, px = i * w + 12;
-      const g = x.createLinearGradient(0, 140 - h, 0, 140); g.addColorStop(0, '#38bdf8'); g.addColorStop(1, '#a78bfa');
-      x.fillStyle = g; x.beginPath(); x.roundRect(px, 140 - h, w - 24, h, 8); x.fill();
-      x.fillStyle = '#93a1b8'; x.font = '20px system-ui'; x.fillText((b.category || '?').slice(0, 8), px, 165);
+    const data = (byCat || []).slice(0, 7);
+    if (!data.length) { x.fillStyle = '#94a3b8'; x.font = '22px system-ui'; x.fillText('Nessuna spesa questo mese 🎉', 20, 90); return; }
+    const max = Math.max(1, ...data.map(b => b.s));
+    const cols = ['#38bdf8', '#818cf8', '#f472b6', '#fbbf24', '#34d399', '#fb7185', '#a78bfa'];
+    data.forEach((b, i) => {
+      const w = c.width / 7, h = Math.max(8, (b.s / max) * 118), px = i * w + 14;
+      const g = x.createLinearGradient(0, 138 - h, 0, 138); g.addColorStop(0, cols[i % 7]); g.addColorStop(1, cols[i % 7] + '55');
+      x.fillStyle = g; x.beginPath(); x.roundRect(px, 138 - h, w - 28, h, 9); x.fill();
+      x.fillStyle = document.body.classList.contains('dark') ? '#cbd5e1' : '#475569'; x.font = '600 19px system-ui';
+      x.fillText((b.category || '?').slice(0, 9), px, 162);
     });
   }
   function drawCal() {
@@ -236,12 +341,12 @@
     const first = new Date(y, m, 1); let start = (first.getDay() + 6) % 7;
     const days = new Date(y, m + 1, 0).getDate();
     const today = new Date().toISOString().slice(0, 10);
-    let html = '';
+    let html = ['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom'].map(d => `<div class="wd">${d}</div>`).join('');
     for (let i = 0; i < start; i++) html += '<div></div>';
     for (let d = 1; d <= days; d++) {
       const key = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
       const evs = ALL_EVENTS.filter(e => (e.start || '').slice(0, 10) === key).slice(0, 3);
-      html += `<div class="d${key === today ? ' today' : ''}"><b>${d}</b>${evs.map(e => `<div class="ev" style="border-left:3px solid ${mcolor(e.member)}">${e.title}</div>`).join('')}</div>`;
+      html += `<div class="d${key === today ? ' today' : ''}"><b>${d}</b>${evs.map(e => `<div class="ev" style="--ec:${mcolor(e.member)}">${e.title}</div>`).join('')}</div>`;
     }
     $('cal').innerHTML = html;
   }
@@ -252,46 +357,47 @@
     MEMBERS = (await j('/api/members')).members;
     ALL_EVENTS = (await j('/api/events')).events;
     drawCal();
-    $('d-events').innerHTML = t.events.map(e => `<li><span class="memberchip" style="background:${mcolor(e.member)}"></span><b>${e.title}</b> <small>${(e.start || '').slice(11, 16)}</small></li>`).join('') || '<li>Giorno libero 🎉</li>';
-    $('d-tips').innerHTML = (await j('/api/ai/tips')).tips.map(x => `<li>${x.icon} ${x.text}</li>`).join('');
-    $('d-board').innerHTML = (await j('/api/scoreboard')).board.map(m => `<li><span class="memberchip" style="background:${m.color || '#38bdf8'}"></span><b>${m.name}</b> · ${m.points}pt</li>`).join('');
-    const st = await j('/api/chores/stats'); $('d-open').textContent = st.open; $('d-done').textContent = st.done;
-    $('d-top').innerHTML = (await j('/api/chores')).chores.filter(c => !c.done).slice(0, 4).map(c => `<li>${c.title} <small>· ${c.member}</small></li>`).join('');
+    $('s-events').textContent = t.events.length;
+    $('s-chores').textContent = t.chores.length;
+    $('d-events').innerHTML = t.events.map(e => `<li class="item"><span class="memberchip" style="background:${mcolor(e.member)}"></span><span class="grow"><b>${e.title}</b> <small>${(e.start || '').slice(11, 16)}${e.location ? ' · ' + e.location : ''}</small></span></li>`).join('') || '<li class="item">Giorno libero 🎉</li>';
+    $('d-tips').innerHTML = (await j('/api/ai/tips')).tips.map(x => `<li class="item">${x.icon}<span class="grow">${x.text}</span></li>`).join('');
+    $('d-board').innerHTML = (await j('/api/scoreboard')).board.map(m => `<li class="item"><span class="memberchip" style="background:${m.color || '#2563eb'}"></span><span class="grow"><b>${m.name}</b> <small>${m.role}</small></span><b>${m.points} pt</b></li>`).join('');
+    const st = await j('/api/chores/stats');
+    $('d-counts').textContent = st.open + ' aperte';
+    $('s-chores').innerHTML = `${st.open}`;
+    $('d-top').innerHTML = (await j('/api/chores')).chores.filter(c => !c.done).slice(0, 4).map(c => `<li class="item pri${c.priority || 2}"><span class="grow">${c.title} <small>· ${c.member}</small></span></li>`).join('') || '<li class="item">Tutto fatto ✨</li>';
     const meals = (await j('/api/meals/week')).meals;
     const tonight = meals.find(m => m.day === t.date && m.slot === 'cena');
-    $('d-food').innerHTML = `<li>🍝 Stasera: <b>${tonight ? tonight.title : '— da decidere'}</b></li>` + t.shopping.slice(0, 4).map(s => `<li>🛒 ${s.item}</li>`).join('');
-    // task con priorità
-    $('chores').innerHTML = (await j('/api/chores')).chores.filter(c => !c.done).map(c => `<li class="pri${c.priority || 2}">${c.title} <small>· ${c.member} · +${c.points}${c.due ? ' · ⏰' + c.due : ''}</small> <button class="inline" onclick="doneChore(${c.id})">✓</button></li>`).join('') || '<li>Tutto fatto ✨</li>';
-    $('rewards').innerHTML = (await j('/api/rewards')).rewards.map(r => `<li>${r.title} <small>· ${r.cost}pt${r.claimed_by ? ' · 🎉' + r.claimed_by : ''}</small></li>`).join('');
-    $('school').innerHTML = (await j('/api/school')).rows.map(s => `<li><b>${s.member}</b> — ${s.subject} <small>${s.info || ''}</small></li>`).join('') || '<li>—</li>';
-    // spesa raggruppata per categoria con totale
+    $('d-food').innerHTML = `<li class="item">🍝<span class="grow">Stasera: <b>${tonight ? tonight.title : 'ancora da decidere'}</b></span></li>` + t.shopping.slice(0, 4).map(s => `<li class="item">🛒<span class="grow">${s.item}</span></li>`).join('');
+    $('chores').innerHTML = (await j('/api/chores')).chores.filter(c => !c.done).map(c => `<li class="item pri${c.priority || 2}"><span class="grow">${c.title} <small>· ${c.member} · +${c.points}pt${c.due ? ' · ⏰ ' + c.due : ''}</small></span> <button class="inline" onclick="doneChore(${c.id})">Fatto ✓</button></li>`).join('') || '<li class="item">Tutto fatto ✨</li>';
+    $('rewards').innerHTML = (await j('/api/rewards')).rewards.map(r => `<li class="item">🎁<span class="grow">${r.title} <small>· ${r.cost}pt${r.claimed_by ? ' · 🎉 ' + r.claimed_by : ''}</small></span></li>`).join('');
+    $('school').innerHTML = (await j('/api/school')).rows.map(s => `<li class="item">🎒<span class="grow"><b>${s.member}</b> — ${s.subject} <small>${s.info || ''}</small></span></li>`).join('') || '<li class="item">—</li>';
     const sh = await j('/api/shopping');
-    $('shop-total').textContent = 'tot ' + sh.total_aperto + '€';
+    $('shop-total').textContent = 'totale ' + sh.total_aperto + '€';
+    $('s-shop').innerHTML = `${sh.total_aperto}<em>€ · ${sh.items.filter(i => !i.done).length} voci</em>`;
     const groups = {};
     sh.items.filter(i => !i.done).forEach(i => { (groups[i.category || 'Varie'] = groups[i.category || 'Varie'] || []).push(i); });
     $('shop-groups').innerHTML = Object.entries(groups).map(([g, items]) =>
-      `<b style="font-size:12px;color:var(--mut)">${g.toUpperCase()}</b><ul>${items.map(i => `<li><span onclick="togShop(${i.id})" style="cursor:pointer">⬜ ${i.item}</span> <small>×${i.qty || 1}${i.price ? ' · ' + i.price + '€' : ''}</small></li>`).join('')}</ul>`).join('') || '<li>Lista vuota</li>';
-    $('templates').innerHTML = (await j('/api/templates')).templates.map(t2 => `<li>${t2.name} <button class="inline" onclick="applyTpl(${t2.id})">usa</button></li>`).join('') || '<li>Nessun modello — salva la spesa tipo!</li>';
-    $('recipes').innerHTML = (await j('/api/recipes')).recipes.map(r => `<li><b>${r.title}</b> <button class="inline" onclick="toShop(${r.id})">→ spesa</button></li>`).join('');
-    $('meals').innerHTML = meals.slice(-10).map(m => `<li>${m.day} <b>${m.slot}</b>: ${m.title}</li>`).join('') || '<li>—</li>';
-    $('pantry').innerHTML = (await j('/api/pantry')).rows.map(p => `<li>${p.item} <small>scade ${p.expiry || '—'}</small></li>`).join('') || '<li>—</li>';
-    // budget con barre + alert
+      `<b style="font-size:11.5px;color:var(--mut)">${g.toUpperCase()}</b><ul style="margin-bottom:8px">${items.map(i => `<li class="item"><span onclick="togShop(${i.id})" style="cursor:pointer">⬜</span><span class="grow">${i.item} <small>×${i.qty || 1}${i.price ? ' · ' + i.price + '€' : ''}</small></span></li>`).join('')}</ul>`).join('') || '<li class="item">Lista vuota 🎉</li>';
+    $('templates').innerHTML = (await j('/api/templates')).templates.map(t2 => `<li class="item"><span class="grow">${t2.name}</span><button class="inline ghost" onclick="applyTpl(${t2.id})">Riempi lista</button></li>`).join('') || '<li class="item">Nessun modello — salva la tua spesa tipo!</li>';
+    $('recipes').innerHTML = (await j('/api/recipes')).recipes.map(r => `<li class="item"><span class="grow"><b>${r.title}</b></span><button class="inline ghost" onclick="toShop(${r.id})">→ spesa</button></li>`).join('');
+    $('meals').innerHTML = meals.slice(-10).map(m => `<li class="item"><span class="grow">${m.day} · <b>${m.slot}</b>: ${m.title}</span></li>`).join('') || '<li class="item">—</li>';
+    $('pantry').innerHTML = (await j('/api/pantry')).rows.map(p => `<li class="item">🥫<span class="grow">${p.item} <small>scade ${p.expiry || '—'}</small></span></li>`).join('') || '<li class="item">—</li>';
     const b = await j('/api/budget');
-    $('bal').textContent = b.balance; $('d-bal').textContent = b.balance;
+    $('bal').textContent = b.balance; $('s-bal').innerHTML = `${b.balance}<em>€</em>`;
     drawBudgetChart(b.byCat || []);
-    $('d-alerts').innerHTML = (b.alerts || []).map(a => `<div style="color:var(--warn);font-size:13px">${a}</div>`).join('');
-    $('budget').innerHTML = b.rows.slice(0, 8).map(x => `<li>${x.day} <b>${x.amount}€</b> ${x.category} <small>${x.note || ''}</small></li>`).join('');
+    $('d-alerts').innerHTML = (b.alerts || []).map(a => `<div style="margin-top:6px"><span class="pill bad">${a}</span></div>`).join('');
+    $('budget').innerHTML = b.rows.slice(0, 8).map(x => `<li class="item"><span class="grow">${x.day} · <b>${x.amount}€</b> ${x.category} <small>${x.note || ''}</small></span></li>`).join('');
     $('limits').innerHTML = (b.limits || []).map(l => {
       const spent = (b.byCat.find(c => c.category === l.category) || {}).s || 0;
       const pct = Math.min(100, Math.round(spent / l.cap * 100));
-      return `<div style="margin:8px 0"><b>${l.category}</b> <small>${spent}€ / ${l.cap}€</small><div class="bar${spent > l.cap ? ' over' : ''}"><div style="width:${pct}%"></div></div></div>`;
-    }).join('') || '<small style="color:var(--mut)">Nessun limite — es. Spesa 400€</small>';
-    $('bday').innerHTML = (await j('/api/birthdays')).rows.map(x => `<li>🎂 <b>${x.name}</b> ${x.date} <small>${x.gift_idea || ''}</small></li>`).join('');
-    // famiglia con salute + planning
-    $('fam-grid').innerHTML = MEMBERS.map(m => `<div class="card"><h3><span class="memberchip" style="background:${m.color || '#38bdf8'}"></span>${m.name} · ${m.role} · ${m.points}pt</h3>
-      <div style="font-size:13px;color:var(--mut)">🩺 ${m.health || '—'} · ⚠️ ${m.allergies || '—'} · 🆘 ${m.emergency || '—'}</div>
-      <form class="row" onsubmit="saveMember(event,${m.id})"><input name="health" placeholder="Salute" value="${m.health || ''}"><input name="allergies" placeholder="Allergie" value="${m.allergies || ''}"><input name="emergency" placeholder="Emergenza" value="${m.emergency || ''}"><button class="inline">💾</button></form></div>`).join('');
-    $('msgs').innerHTML = (await j('/api/messages')).rows.map(m => `<li><b>${m.author}:</b> ${m.text}</li>`).join('');
+      return `<div style="margin:8px 0"><b>${l.category}</b> <small style="color:var(--mut)">${spent}€ / ${l.cap}€</small><div class="bar${spent > l.cap ? ' over' : ''}"><div style="width:${pct}%"></div></div></div>`;
+    }).join('') || '<small style="color:var(--mut)">Nessun limite — prova con Spesa 400€</small>';
+    $('bday').innerHTML = (await j('/api/birthdays')).rows.map(x => `<li class="item">🎂<span class="grow"><b>${x.name}</b> · ${x.date} <small>${x.gift_idea || ''}</small></span></li>`).join('');
+    $('fam-grid').innerHTML = MEMBERS.map(m => `<div class="card"><h3><span class="tag" style="background:${m.color || '#dbeafe'}">👤</span>${m.name} · ${m.role} · ${m.points}pt</h3>
+      <div style="font-size:13px;color:var(--mut)">🩺 ${m.health || '—'} · ⚠️ allergie: ${m.allergies || '—'} · 🆘 ${m.emergency || '—'}</div>
+      <form class="row" onsubmit="saveMember(event,${m.id})"><input name="health" placeholder="Salute" value="${m.health || ''}"><input name="allergies" placeholder="Allergie" value="${m.allergies || ''}"><input name="emergency" placeholder="Emergenza" value="${m.emergency || ''}"><button class="inline ghost">💾</button></form></div>`).join('');
+    $('msgs').innerHTML = (await j('/api/messages')).rows.map(m => `<li class="item"><b>${m.author}:</b><span class="grow">${m.text}</span></li>`).join('');
     const tt = (await j('/api/timetable')).rows;
     const days = ['lun', 'mar', 'mer', 'gio', 'ven', 'sab', 'dom'];
     $('tt').innerHTML = '<div></div>' + days.map(d => `<div class="h">${d}</div>`).join('') +
@@ -314,21 +420,20 @@
   post('f-meal', '/api/meals'); post('f-pantry', '/api/pantry'); post('f-budget', '/api/budget'); post('f-bday', '/api/birthdays');
   post('f-tpl', '/api/templates'); post('f-limit', '/api/limits'); post('f-tt', '/api/timetable'); post('f-event', '/api/events');
   $('b-sync').onclick = async () => { $('syncmsg').textContent = 'sincronizzo…';
-    const r = await j('/api/nextcloud/sync', { method: 'POST' }); $('syncmsg').textContent = r.ok ? `OK: ${r.upserted || 0} eventi` : (r.reason || r.error); };
+    const r = await j('/api/nextcloud/sync', { method: 'POST' }); $('syncmsg').textContent = r.ok ? `✓ ${r.upserted || 0} eventi` : (r.reason || r.error); };
   $('f-chat').onsubmit = async (e) => { e.preventDefault(); const m = new FormData(e.target).get('message');
     $('chatlog').innerHTML += `<div>🧑 ${m}</div>`; e.target.reset();
     const r = await j('/api/ai/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: m }) });
     $('chatlog').innerHTML += `<div>🏡 ${r.reply}</div>`; };
-  // ---------- login + impostazioni ----------
-  let loginMember = null, SETUP = false, ME = null;
+  let loginMember = null, ME = null;
   async function showLogin() {
     const st = await (await fetch('/api/auth/status')).json();
-    SETUP = !st.setup;
+    const setup = !st.setup;
     $('login').style.display = 'flex';
-    $('login-setup').style.display = SETUP ? 'block' : 'none';
-    $('login-form').style.display = SETUP ? 'none' : 'block';
-    $('login-title').textContent = SETUP ? '🏡 Primo avvio' : '🏡 Chi sei?';
-    if (!SETUP) {
+    $('login-setup').style.display = setup ? 'block' : 'none';
+    $('login-form').style.display = setup ? 'none' : 'block';
+    $('login-title').textContent = setup ? 'Primo avvio' : 'Bentornati 👋';
+    if (!setup) {
       $('login-members').innerHTML = st.members.map(m => `<button class="mchip" data-n="${m.name}">${m.name} <small>(${m.role})</small></button>`).join('');
       document.querySelectorAll('.mchip').forEach(b => b.onclick = () => {
         document.querySelectorAll('.mchip').forEach(x => x.classList.remove('on')); b.classList.add('on');
@@ -354,14 +459,14 @@
     const s = r.settings;
     $('nc-url').value = s.nextcloud_url || ''; $('nc-user').value = s.nextcloud_user || '';
     $('ai-host').value = s.ollama_host || ''; $('ai-model').value = s.ai_model || ''; $('ai-base').value = s.ai_base_url || '';
-    $('wall-box').innerHTML = `Token attuale: <code>${s.wall_token}</code><br><a href="/wall.html?token=${s.wall_token}" style="color:var(--acc)">Apri wallboard →</a>`;
-    if (s.theme === 'light') document.body.classList.add('light');
+    $('wall-box').innerHTML = `Token: <code>${s.wall_token}</code><br><a href="/wall.html?token=${s.wall_token}" style="color:var(--acc)">Apri wallboard →</a>`;
+    if (s.theme === 'dark') document.body.classList.add('dark');
     const me = await j('/api/auth/me');
     ME = me.member;
-    $('me-box').innerHTML = ME ? `Connesso come <b>${ME.name}</b> (${ME.role})` : 'Modalità aperta — imposta una password per attivare il login.';
-    $('set-members').innerHTML = MEMBERS.map(m => `<li>${m.name} <small>(${m.role}${m.invite_token ? ' · invite: ' + m.invite_token : ''})</small></li>`).join('');
+    $('me-box').innerHTML = ME ? `Connesso come <b>${ME.name}</b> (${ME.role})` : 'Modalità aperta — imposta una password dal primo avvio per attivare il login.';
+    $('set-members').innerHTML = MEMBERS.map(m => `<li class="item"><span class="grow">${m.name} <small>(${m.role}${m.invite_token ? ' · invito: ' + m.invite_token : ''})</small></span></li>`).join('');
     const bk = await j('/api/backup');
-    $('sys-box').innerHTML = `DB: ${bk.events} eventi · ${bk.chores} faccende · ${bk.shopping} voci spesa · ${bk.members} membri<br>${bk.hint}`;
+    $('sys-box').innerHTML = `${bk.events} eventi · ${bk.chores} faccende · ${bk.shopping} voci · ${bk.members} membri<br>${bk.hint}`;
   }
   $('f-nc').onsubmit = async (e) => { e.preventDefault();
     await j('/api/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.fromEntries(new FormData(e.target))) });
@@ -371,13 +476,13 @@
     alert('AI salvata ✓'); };
   $('b-nc-test').onclick = async () => { $('nc-msg').textContent = 'test…';
     const r = await j('/api/settings/test-nextcloud', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({}) });
-    $('nc-msg').textContent = r.ok ? `OK: ${r.calendars} calendari, ${r.upserted} eventi` : (r.reason || r.error); };
+    $('nc-msg').textContent = r.ok ? `✓ ${r.calendars} calendari, ${r.upserted} eventi` : (r.reason || r.error); };
   $('b-nc-sync').onclick = async () => { const r = await j('/api/nextcloud/sync', { method: 'POST' });
-    $('nc-msg').textContent = r.ok ? `Sync OK: ${r.upserted || 0}` : (r.reason || r.error); };
+    $('nc-msg').textContent = r.ok ? `✓ Sync: ${r.upserted || 0} eventi` : (r.reason || r.error); };
   $('b-wall-regen').onclick = async () => { const r = await j('/api/settings/wall-regen', { method: 'POST' }); if (r.ok) loadSettings(); };
   $('b-wall-open').onclick = async () => { const r = await j('/api/settings'); if (r.ok) open('/wall.html?token=' + r.settings.wall_token, '_blank'); };
-  $('b-light').onclick = async () => { document.body.classList.add('light'); await j('/api/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ theme: 'light' }) }); };
-  $('b-dark').onclick = async () => { document.body.classList.remove('light'); await j('/api/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ theme: 'dark' }) }); };
+  $('b-light').onclick = async () => { document.body.classList.remove('dark'); await j('/api/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ theme: 'light' }) }).catch(() => {}); };
+  $('b-dark').onclick = async () => { document.body.classList.add('dark'); await j('/api/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ theme: 'dark' }) }).catch(() => {}); };
   $('b-export').onclick = async () => {
     const all = { events: (await j('/api/events')).events, chores: (await j('/api/chores')).chores, shopping: (await j('/api/shopping')).items, budget: (await j('/api/budget')).rows, members: MEMBERS };
     const a = document.createElement('a');
@@ -385,7 +490,7 @@
     a.download = 'famiglia-os-export.json'; a.click(); };
   $('f-member').onsubmit = async (e) => { e.preventDefault();
     const r = await j('/api/members', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.fromEntries(new FormData(e.target))) });
-    if (r.ok) { $('invite-box').textContent = r.invite_token ? `Link invito: ${location.origin}/?invite=${r.invite_token} (l'invitato imposta la sua password)` : 'Membro aggiunto ✓'; e.target.reset(); load(); } else alert(r.error); };
+    if (r.ok) { $('invite-box').textContent = r.invite_token ? `Link invito: ${location.origin}/?invite=${r.invite_token}` : 'Membro aggiunto ✓'; e.target.reset(); load(); } else alert(r.error); };
   $('f-pw').onsubmit = async (e) => { e.preventDefault();
     if (!ME) return alert('Nessun login attivo');
     await j('/api/members/' + ME.id + '/password', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: new FormData(e.target).get('password') }) });

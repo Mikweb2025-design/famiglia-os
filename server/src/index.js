@@ -39,7 +39,7 @@ const ping = (type = 'refresh') => { try { wss?.clients?.forEach(c => c.readySta
 const mut = (fn) => (req, res) => { const out = fn(req, res); ping(); return out; };
 
 // ---------- health / today ----------
-app.get('/api/health', (req, res) => res.json({ ok: true, version: '0.3.0-openfamily', ...getCounts(db), now: new Date().toISOString() }));
+app.get('/api/health', (req, res) => res.json({ ok: true, version: '0.5.0-uipremium', ...getCounts(db), now: new Date().toISOString() }));
 
 app.get('/api/today', (req, res) => {
   const today = new Date().toISOString().slice(0, 10);
