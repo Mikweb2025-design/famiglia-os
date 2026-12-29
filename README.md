@@ -1,5 +1,9 @@
 # FamigliaOS — il Family OS personale (sintesi di 7 repo)
 
+[![Donate with PayPal](https://img.shields.io/badge/Donate-PayPal-0070BA?style=for-the-badge&logo=paypal&logoColor=white)](https://www.paypal.com/donate/?business=info%40daniele-michelin.com&currency_code=EUR&no_recurring=1)
+
+If this project helps you, you can support it with a **one-time donation** via PayPal (info@daniele-michelin.com). No subscription.
+
 > PWA moderna multipiattaforma + Wallboard da cucina + Nextcloud come verità + AI smart. Self-hosted, 1 container, 0 tracker.
 
 ## 1. Analisi delle 7 repo (cosa rubiamo a chi)
